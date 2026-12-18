@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EBK 设计质检报告平台</title>
+<style>
+  /* Apple HIG + Google Material 3 Hybrid Design Tokens */
+  :root {
+    --bg: #f5f5f7;
+    --surface: #ffffff;
+    --surface-2: #fafafa;
+    --surface-hover: #f2f2f4;
+    --hairline: rgba(0, 0, 0, 0.07);
+    --hairline-strong: rgba(0, 0, 0, 0.13);
+    --ink: #1d1d1f;
+    --ink-2: #515154;
+    --ink-3: #86868b;
+    --blue: #0071e3;
+    --blue-soft: #e8f2fd;
+    --green: #1e8e3e;
+    --green-soft: #e6f4ea;
+    --red: #d93025;
+    --red-soft: #fce8e6;
+    --amber: #b06000;
+    --amber-soft: #fef7e0;
+    --indigo: #4f46e5;
+    --indigo-soft: #eef2ff;
+    --shadow-card: 0 1px 2px rgba(0,0,0,0.03), 0 4px 16px rgba(0,0,0,0.025);
+    --shadow-hover: 0 2px 6px rgba(0,0,0,0.04), 0 10px 24px rgba(0,0,0,0.05);
+    --r-lg: 16px;
+    --r-md: 12px;
+    --r-sm: 8px;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 13.5px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  /* App Shell */
+  .app {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    height: 100vh;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: saturate(180%) blur(20px);
+    border-right: 1px solid var(--hairline);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    z-index: 40;
+    transition: transform 0.25s var(--ease);
+  }
+  .sb-head {
+    height: 58px;
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--hairline);
+    flex-shrink: 0;
+  }
+  .logo {
+    width: 26px; height: 26px; border-radius: 7px;
+    background: var(--ink); color: #fff;
+    font-size: 11px; font-weight: 700; letter-spacing: -0.02em;
+    display: grid; place-items: center;
+  }
+  .sb-brand { font-size: 14px; font-weight: 600; letter-spacing: -0.02em; }
+  .sb-scroll { flex: 1; overflow-y: auto; padding: 14px 12px; }
+  .sb-group-label {
+    font-size: 11px; font-weight: 600; color: var(--ink-3);
+    padding: 6px 10px 6px; letter-spacing: 0.02em;
+  }
+  .nav-btn {
+    width: 100%; border: none; background: transparent;
+    padding: 8px 10px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: inherit; font-size: 13px; font-weight: 500; color: var(--ink-2);
+    cursor: pointer; transition: all 0.14s var(--ease); margin-bottom: 2px;
+  }
+  .nav-btn:hover { background: var(--surface-hover); color: var(--ink); }
+  .nav-btn.active { background: #eceef1; color: var(--ink); font-weight: 600; }
+  .nav-l { display: flex; align-items: center; gap: 9px; }
+  .nav-ico { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.72; }
+  .nav-btn.active .nav-ico { opacity: 1; }
+  .nav-badge {
+    font-size: 11px; font-weight: 600; min-width: 20px; height: 18px;
+    padding: 0 6px; border-radius: 999px;
+    display: inline-grid; place-items: center;
+    background: var(--red-soft); color: var(--red);
+  }
+  .nav-badge.ok { background: var(--green-soft); color: var(--green); }
+
+  .sb-divider { height: 1px; background: var(--hairline); margin: 14px 10px; }
+
+  .rep-item {
+    width: 100%; border: none; background: transparent; text-align: left;
+    padding: 9px 10px; border-radius: 9px; cursor: pointer;
+    font-family: inherit; margin-bottom: 3px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    transition: all 0.14s var(--ease);
+  }
+  .rep-item:hover { background: var(--surface-hover); }
+  .rep-item.active { background: var(--blue-soft); }
+  .rep-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .rep-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .rep-name {
+    font-size: 12.5px; font-weight: 500; color: var(--ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .rep-item.active .rep-name { color: var(--blue); font-weight: 600; }
+  .rep-sub { font-size: 11px; color: var(--ink-3); }
+  .rep-cnt { font-size: 11px; font-weight: 600; color: var(--ink-3); flex-shrink: 0; }
+  .rep-cnt.red { color: var(--red); }
+  .rep-cnt.green { color: var(--green); }
+
+  .sb-foot {
+    border-top: 1px solid var(--hairline);
+    padding: 13px 16px; font-size: 11.5px; color: var(--ink-3);
+    background: rgba(250,250,252,0.8);
+  }
+  .sb-foot code {
+    font-family: var(--mono); font-size: 10.5px; color: var(--green);
+    background: var(--green-soft); padding: 1px 5px; border-radius: 4px; font-weight: 600;
+  }
+
+  /* Main Area */
+  .main { display: flex; flex-direction: column; height: 100vh; min-width: 0; overflow: hidden; }
+  .topbar {
+    height: 58px; padding: 0 28px;
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--hairline);
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    flex-shrink: 0; z-index: 20;
+  }
+  .tb-l { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .menu-btn {
+    display: none; border: 1px solid var(--hairline-strong); background: #fff;
+    width: 34px; height: 34px; border-radius: 8px; cursor: pointer; place-items: center;
+  }
+  .crumb { font-size: 13.5px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .crumb b { color: var(--ink); font-weight: 600; }
+  .status-pill {
+    font-size: 11.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+    white-space: nowrap; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .status-pill.red { background: var(--red-soft); color: var(--red); }
+  .status-pill.green { background: var(--green-soft); color: var(--green); }
+  .status-pill.amber { background: var(--amber-soft); color: var(--amber); }
+  .status-pill.indigo { background: var(--indigo-soft); color: var(--indigo); }
+
+  .tb-r { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .btn {
+    border: 1px solid var(--hairline-strong); background: var(--surface); color: var(--ink);
+    font-size: 12.5px; font-weight: 500; padding: 6.5px 13px; border-radius: 999px;
+    cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 6px;
+    transition: all 0.14s var(--ease); white-space: nowrap;
+  }
+  .btn:hover { background: var(--surface-hover); }
+  .btn-primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn-primary:hover { background: #333336; }
+  .btn-blue { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .btn-blue:hover { filter: brightness(0.94); }
+  .btn-green { background: var(--green); color: #fff; border-color: var(--green); }
+  .btn-green:hover { filter: brightness(0.95); }
+  .btn-sm { padding: 5px 11px; font-size: 12px; }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  .scroll { flex: 1; overflow-y: auto; padding: 24px 28px 44px; }
+  .container { max-width: 1120px; margin: 0 auto; }
+  .view { display: none; }
+  .view.active { display: block; animation: rise 0.2s var(--ease); }
+  @keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  /* Card Base */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-card);
+  }
+
+  /* ===== VIEW 1: SINGLE QA REPORT ===== */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr) 292px;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .sum-card { padding: 20px 22px; display: flex; flex-direction: column; justify-content: center; }
+  .ring-row { display: flex; align-items: center; gap: 16px; }
+  .ring-info .big { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+  .ring-info .sub { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+
+  .dist-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--ink-3); margin-bottom: 12px; }
+  .dist-head b { color: var(--ink); font-weight: 600; }
+  .dist-track { height: 10px; background: #f1f2f4; border-radius: 999px; overflow: hidden; display: flex; gap: 2px; margin-bottom: 14px; }
+  .dist-seg { height: 100%; border-radius: 999px; transition: width 0.35s var(--ease); cursor: pointer; }
+  .dist-legend { display: flex; gap: 10px; flex-wrap: wrap; }
+  .dl-btn {
+    border: none; background: transparent; cursor: pointer; font-family: inherit;
+    font-size: 12px; color: var(--ink-2); padding: 4px 8px; border-radius: 7px;
+    display: inline-flex; align-items: center; gap: 6px; transition: background 0.14s;
+  }
+  .dl-btn:hover, .dl-btn.active { background: #f2f2f5; color: var(--ink); font-weight: 600; }
+  .dl-dot { width: 8px; height: 8px; border-radius: 3px; }
+
+  .vp-title { font-size: 12px; color: var(--ink-3); font-weight: 500; margin-bottom: 12px; display: flex; justify-content: space-between; }
+  .vp-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .vp-chip {
+    border-radius: 9px; padding: 8px 0; text-align: center;
+    background: var(--green-soft); color: var(--green);
+    font-family: var(--mono); font-size: 11px; font-weight: 600;
+    transition: all 0.2s var(--ease);
+  }
+  .vp-chip.fail { background: var(--red-soft); color: var(--red); }
+  .vp-chip span { display: block; font-family: inherit; font-size: 10.5px; margin-top: 2px; font-weight: 700; }
+
+  /* Filter Bar */
+  .toolbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 14px; flex-wrap: wrap;
+  }
+  .seg {
+    display: inline-flex; background: #e9eaee; padding: 3px; border-radius: 999px; gap: 2px;
+  }
+  .seg button {
+    border: none; background: transparent; cursor: pointer; font-family: inherit;
+    font-size: 12.5px; font-weight: 500; color: var(--ink-2);
+    padding: 5px 14px; border-radius: 999px; transition: all 0.15s var(--ease);
+  }
+  .seg button.active {
+    background: var(--surface); color: var(--ink); font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .toolbar-meta { font-size: 12px; color: var(--ink-3); }
+
+  /* Refined Finding Cards */
+  .findings { display: flex; flex-direction: column; gap: 12px; }
+  .finding {
+    background: var(--surface); border: 1px solid var(--hairline);
+    border-radius: var(--r-lg); box-shadow: var(--shadow-card);
+    display: grid; grid-template-columns: 240px minmax(0, 1fr);
+    overflow: hidden; transition: all 0.16s var(--ease);
+  }
+  .finding:hover { box-shadow: var(--shadow-hover); border-color: var(--hairline-strong); }
+  .finding.done { opacity: 0.72; }
+
+  /* Subtle Studio Wireframe Snapshot (NOT loud blue blocks!) */
+  .snap-col {
+    background: #f6f7f9; border-right: 1px solid var(--hairline);
+    padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  }
+  .wire {
+    background: #ffffff; border: 1px solid rgba(0,0,0,0.08); border-radius: 10px;
+    padding: 12px; position: relative; min-height: 98px;
+    display: flex; flex-direction: column; justify-content: center; gap: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+  }
+  .wire-bar { height: 7px; border-radius: 4px; background: #e5e7eb; width: 66%; }
+  .wire-bar.sm { width: 42%; height: 6px; background: #eef0f3; }
+  .wire-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .wire-img {
+    width: 52px; height: 42px; border-radius: 6px; background: #eef2ff;
+    border: 1px solid #dbeafe; flex-shrink: 0; display: grid; place-items: center;
+  }
+  .wire-focus {
+    position: absolute; inset: 4px; border-radius: 8px;
+    border: 1.5px solid var(--red); background: rgba(217,48,37,0.05); pointer-events: none;
+  }
+  .wire-focus.indigo { border-color: var(--indigo); background: rgba(79,70,229,0.05); }
+  .wire-focus.amber { border-color: var(--amber); background: rgba(176,96,0,0.05); border-style: dashed; }
+  .wire-focus.green { border-color: var(--green); background: rgba(30,142,62,0.05); }
+  .wire-pin {
+    position: absolute; top: 6px; right: 6px;
+    font-size: 10px; font-weight: 700; font-family: var(--mono);
+    padding: 1px 6px; border-radius: 999px;
+    background: var(--red); color: #fff;
+  }
+  .wire-pin.indigo { background: var(--indigo); }
+  .wire-pin.amber { background: var(--amber); }
+  .wire-pin.green { background: var(--green); }
+  .snap-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-3); font-family: var(--mono); }
+
+  .f-main { padding: 18px 22px; display: flex; flex-direction: column; gap: 12px; }
+  .f-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .f-id { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+  .f-title { font-size: 15px; font-weight: 600; letter-spacing: -0.015em; margin-top: 2px; }
+
+  .diff-table {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+  }
+  .diff-box {
+    background: var(--surface-2); border: 1px solid var(--hairline);
+    border-radius: 10px; padding: 9px 12px;
+  }
+  .diff-box span { display: block; font-size: 11px; color: var(--ink-3); margin-bottom: 1px; }
+  .diff-box b { font-family: var(--mono); font-size: 12.5px; font-weight: 600; }
+  .diff-box.actual b { color: var(--red); }
+  .diff-box.expect b { color: var(--green); }
+
+  .fix-note {
+    font-size: 13px; color: var(--ink-2); background: #f8f9fc;
+    border-radius: 10px; padding: 10px 14px; line-height: 1.55;
+  }
+  .fix-note b { color: var(--ink); font-weight: 600; }
+
+  .f-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding-top: 4px; flex-wrap: wrap;
+  }
+  .f-loc { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+  .f-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* ===== VIEW 2: BATCH HISTORY ===== */
+  .kpi-4 {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px;
+  }
+  .kpi { padding: 18px 20px; }
+  .kpi-l { font-size: 12px; color: var(--ink-3); display: flex; justify-content: space-between; align-items: center; }
+  .kpi-v { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; margin: 6px 0 2px; }
+  .kpi-s { font-size: 12px; color: var(--green); font-weight: 500; }
+  .kpi-s.muted { color: var(--ink-3); }
+
+  .table-head {
+    padding: 16px 22px; border-bottom: 1px solid var(--hairline);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .search-input {
+    border: 1px solid var(--hairline-strong); background: var(--surface-2);
+    border-radius: 999px; padding: 6px 14px; font-size: 12.5px; width: 220px; outline: none; font-family: inherit;
+  }
+  .search-input:focus { border-color: var(--blue); background: #fff; }
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; text-align: left; min-width: 680px; }
+  th {
+    font-size: 11.5px; font-weight: 600; color: var(--ink-3);
+    padding: 11px 22px; border-bottom: 1px solid var(--hairline); background: var(--surface-2);
+  }
+  td { padding: 15px 22px; border-bottom: 1px solid #f2f2f5; font-size: 13px; color: var(--ink-2); }
+  tr:last-child td { border-bottom: none; }
+  tbody tr { cursor: pointer; transition: background 0.12s; }
+  tbody tr:hover { background: #f8f9fc; }
+  .mini-bar { width: 96px; height: 6px; border-radius: 999px; background: #eceef2; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 8px; }
+  .mini-bar i { display: block; height: 100%; border-radius: 999px; background: var(--green); }
+  .mini-bar.warn i { background: var(--red); }
+
+  /* ===== VIEW 3: TREND & MIGRATION ===== */
+  .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; }
+  .panel-pad { padding: 20px 22px; }
+  .panel-title { font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 4px; }
+  .panel-sub { font-size: 12px; color: var(--ink-3); margin-bottom: 16px; }
+  .mig-row { display: grid; grid-template-columns: 92px 1fr 48px; gap: 12px; align-items: center; margin-bottom: 15px; font-size: 12.5px; }
+  .mig-row:last-child { margin-bottom: 0; }
+  .mig-track { height: 8px; background: #eceef2; border-radius: 999px; overflow: hidden; }
+  .mig-fill { height: 100%; background: var(--ink); border-radius: 999px; }
+
+  /* ===== VIEW 4: FEISHU WORKFLOW ===== */
+  .fs-layout { display: grid; grid-template-columns: 0.92fr 1.08fr; gap: 22px; align-items: start; }
+  .fs-rules { list-style: none; display: flex; flex-direction: column; gap: 12px; margin: 16px 0 22px; }
+  .fs-rules li { display: flex; gap: 10px; font-size: 13px; color: var(--ink-2); }
+  .fs-chk {
+    width: 20px; height: 20px; border-radius: 50%; background: var(--blue-soft); color: var(--blue);
+    display: grid; place-items: center; font-size: 11px; font-weight: 700; flex-shrink: 0; margin-top: 1px;
+  }
+  .fs-stage {
+    background: #eef0f4; border-radius: var(--r-lg); padding: 26px;
+    border: 1px solid var(--hairline);
+  }
+  .fs-meta { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; font-size: 12px; color: var(--ink-2); }
+  .fs-ava {
+    width: 26px; height: 26px; border-radius: 7px; background: var(--ink); color: #fff;
+    font-size: 10.5px; font-weight: 700; display: grid; place-items: center;
+  }
+  .fs-card {
+    background: #fff; border-radius: 12px; overflow: hidden;
+    border: 1px solid rgba(0,0,0,0.09); box-shadow: 0 8px 28px rgba(0,0,0,0.07);
+  }
+  .fs-hd { padding: 14px 18px; color: #fff; font-weight: 600; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+  .fs-hd.red { background: #d93025; }
+  .fs-hd.green { background: #1e8e3e; }
+  .fs-bd { padding: 18px; display: flex; flex-direction: column; gap: 14px; font-size: 13px; color: var(--ink-2); }
+  .fs-kv { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .fs-kv span { display: block; font-size: 11px; color: var(--ink-3); }
+  .fs-kv b { font-size: 13.5px; color: var(--ink); }
+  .fs-list { background: #f7f8fa; border-radius: 9px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
+
+  /* Modal & Toast */
+  .mask { position: fixed; inset: 0; background: rgba(0,0,0,0.28); backdrop-filter: blur(2px); display: none; align-items: center; justify-content: center; z-index: 60; padding: 16px; }
+  .mask.open { display: flex; }
+  .modal { width: 100%; max-width: 520px; background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 24px 64px rgba(0,0,0,0.18); }
+  .m-hd { padding: 18px 24px; border-bottom: 1px solid var(--hairline); display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+  .m-bd { padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; }
+  .field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--ink-2); margin-bottom: 8px; }
+  .field input, .field textarea, .field select {
+    width: 100%; border: 1px solid var(--hairline-strong); border-radius: 10px;
+    padding: 10px 13px; font-family: inherit; font-size: 13px; outline: none;
+    line-height: 1.5; background: #fff; color: var(--ink);
+  }
+  .field textarea { min-height: 112px; line-height: 1.65; resize: vertical; }
+  .m-ft { padding: 14px 24px; background: var(--surface-2); border-top: 1px solid var(--hairline); display: flex; justify-content: flex-end; gap: 10px; }
+  .rcp-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .rcp-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--hairline-strong); font-size: 12px; font-weight: 500; color: var(--ink-2); background: #fff; cursor: pointer; }
+  .rcp-chip input { width: auto; margin: 0; accent-color: var(--ink); }
+  .wf-tag { display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-family: var(--mono); font-weight: 600; }
+  .wf-cell { height: 18px; border-radius: 4px; background: #f3f4f6; display: flex; align-items: center; padding: 0 6px; font-size: 10px; font-family: var(--mono); color: #6b7280; }
+  .wf-cell.err { background: #fef2f2; color: #c5221f; border: 1px solid #fecaca; }
+  .wf-input { height: 18px; border-radius: 4px; border: 1px solid #d1d5db; background: #fff; width: 100%; }
+  .wf-btn { height: 16px; border-radius: 4px; padding: 0 8px; background: #1d1d1f; color: #fff; font-size: 9px; display: inline-flex; align-items: center; }
+  .wf-btn.ghost { background: #eef0f3; color: #4b5563; }
+  .push-log { margin-top: 16px; border-top: 1px solid var(--hairline); padding-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .push-log-item { font-size: 12px; color: var(--ink-2); display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(14px);
+    background: rgba(29,29,31,0.92); backdrop-filter: blur(10px); color: #fff;
+    font-size: 12.5px; font-weight: 500; padding: 9px 18px; border-radius: 999px;
+    opacity: 0; pointer-events: none; transition: all 0.2s var(--ease); z-index: 90;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Responsive Breakpoints */
+  @media (max-width: 1120px) {
+    .summary-grid { grid-template-columns: 1fr 1fr; }
+    .vp-block-card { grid-column: 1 / -1; }
+    .kpi-4 { grid-template-columns: repeat(2, 1fr); }
+    .grid-2, .fs-layout { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: 256px; transform: translateX(-100%); box-shadow: 0 12px 40px rgba(0,0,0,0.16); }
+    .sidebar.open { transform: translateX(0); }
+    .menu-btn { display: grid; }
+    .topbar { padding: 0 16px; }
+    .scroll { padding: 16px 16px 36px; }
+    .summary-grid { grid-template-columns: 1fr; }
+    .finding { grid-template-columns: 1fr; }
+    .snap-col { border-right: none; border-bottom: 1px solid var(--hairline); }
+    .diff-table { grid-template-columns: 1fr; }
+    .hide-sm { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Mobile backdrop -->
+  <div class="mask" id="sbMask" onclick="toggleSb(false)" style="z-index:35;"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-head">
+      <div class="logo">QA</div>
+      <div class="sb-brand">EBK 质检报告</div>
+    </div>
+
+    <div class="sb-scroll">
+      <div class="sb-group-label">导航</div>
+      <button class="nav-btn active" data-v="report" onclick="goView('report', this)">
+        <span class="nav-l">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          本次体检报告
+        </span>
+        <span class="nav-badge" id="navHardBadge">3</span>
+      </button>
+      <button class="nav-btn" data-v="batch" onclick="goView('batch', this)">
+        <span class="nav-l">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>
+          多页巡检记录
+        </span>
+      </button>
+      <button class="nav-btn" data-v="trend" onclick="goView('trend', this)">
+        <span class="nav-l">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+          迁移与误报趋势
+        </span>
+      </button>
+      <button class="nav-btn" data-v="feishu" onclick="goView('feishu', this)">
+        <span class="nav-l">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          推送记录与配置
+        </span>
+      </button>
+
+      <div class="sb-divider"></div>
+
+      <div class="sb-group-label">最近报告（均可切换）</div>
+      <div id="sidebarReports"></div>
+    </div>
+
+    <div class="sb-foot">
+      基准：<code>spec_template</code><br/>
+      预留 <code>figma_frame</code>（30% 有稿页）
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <header class="topbar">
+      <div class="tb-l">
+        <button class="menu-btn" onclick="toggleSb(true)" aria-label="打开菜单">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+        <div class="crumb" id="topCrumb">报告 / <b>权益宣传页 · Banner</b></div>
+        <span class="status-pill red" id="topGate">阻断中 · 3 项硬伤</span>
+      </div>
+      <div class="tb-r">
+        <button class="btn hide-sm" onclick="resetCurrent()">重置演示</button>
+        <button class="btn hide-sm" onclick="openShareModal()">分享</button>
+        <button class="btn hide-sm" onclick="openPushModal()">推送飞书</button>
+        <button class="btn btn-primary" id="rescanBtn" onclick="rescan()">重跑复查</button>
+      </div>
+    </header>
+
+    <div class="scroll">
+      <div class="container">
+
+        <!-- VIEW 1: SINGLE REPORT -->
+        <section class="view active" id="view-report">
+          <div class="summary-grid">
+            <div class="card sum-card">
+              <div class="ring-row">
+                <svg width="68" height="68" viewBox="0 0 80 80" style="flex-shrink:0;">
+                  <circle cx="40" cy="40" r="32" fill="none" stroke="#eceef2" stroke-width="7"/>
+                  <circle id="heroRing" cx="40" cy="40" r="32" fill="none" stroke="#d93025" stroke-width="7"
+                    stroke-linecap="round" stroke-dasharray="201" stroke-dashoffset="43" transform="rotate(-90 40 40)"/>
+                  <text x="40" y="45" text-anchor="middle" font-size="16" font-weight="700" fill="#1d1d1f" id="heroPct">79%</text>
+                </svg>
+                <div class="ring-info">
+                  <div class="big" id="heroPass">11 / 14 通过</div>
+                  <div class="sub" id="heroTpl">营销宣传页 &amp; Banner</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card sum-card">
+              <div class="dist-head">
+                <span>发现分布（点击筛选下方报告）</span>
+                <b id="distTotal">共 6 条</b>
+              </div>
+              <div class="dist-track">
+                <div class="dist-seg" id="segHard" style="background:var(--red);" onclick="setFilter('hard')"></div>
+                <div class="dist-seg" id="segComf" style="background:var(--indigo);" onclick="setFilter('comfort')"></div>
+                <div class="dist-seg" id="segLeg" style="background:var(--amber);" onclick="setFilter('legacy')"></div>
+              </div>
+              <div class="dist-legend">
+                <button class="dl-btn" data-f="hard" onclick="setFilter('hard')"><i class="dl-dot" style="background:var(--red)"></i>硬伤 <b id="cHard">3</b></button>
+                <button class="dl-btn" data-f="comfort" onclick="setFilter('comfort')"><i class="dl-dot" style="background:var(--indigo)"></i>舒适度 <b id="cComf">2</b></button>
+                <button class="dl-btn" data-f="legacy" onclick="setFilter('legacy')"><i class="dl-dot" style="background:var(--amber)"></i>老变量 <b id="cLeg">1</b></button>
+              </div>
+            </div>
+
+            <div class="card sum-card vp-block-card">
+              <div class="vp-title">
+                <span>5 档视口通过状态</span>
+                <span id="vpSummary">1 / 5 通过</span>
+              </div>
+              <div class="vp-row" id="vpMatrix"></div>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div class="seg" id="filterSeg">
+              <button class="active" data-f="all" onclick="setFilter('all')">全部</button>
+              <button data-f="hard" onclick="setFilter('hard')">硬伤必改</button>
+              <button data-f="comfort" onclick="setFilter('comfort')">舒适度建议</button>
+              <button data-f="legacy" onclick="setFilter('legacy')">老变量记账</button>
+            </div>
+            <div class="toolbar-meta">60 分是“清零即放行”门槛 · 老变量只记账不扣分</div>
+          </div>
+
+          <div class="findings" id="findingsList"></div>
+        </section>
+
+        <!-- VIEW 2: BATCH RECORDS -->
+        <section class="view" id="view-batch">
+          <div class="kpi-4">
+            <div class="card kpi"><div class="kpi-l">今日已扫页面</div><div class="kpi-v">32</div><div class="kpi-s muted">覆盖 70% 无稿与线上</div></div>
+            <div class="card kpi"><div class="kpi-l">阻断发版</div><div class="kpi-v" id="bBlkNum" style="color:var(--red);">2</div><div class="kpi-s muted">点击下方行直达报告</div></div>
+            <div class="card kpi"><div class="kpi-l">硬规全通过</div><div class="kpi-v">29</div><div class="kpi-s">90.6% 达标率</div></div>
+            <div class="card kpi"><div class="kpi-l">平均修复耗时</div><div class="kpi-v">18m</div><div class="kpi-s">↓ 较人工走查 -62%</div></div>
+          </div>
+
+          <div class="card" style="overflow:hidden;">
+            <div class="table-head">
+              <div>
+                <div style="font-size:15px;font-weight:600;">多页面巡检记录</div>
+                <div style="font-size:12px;color:var(--ink-3);">点击任意一行直接打开该页面的完整质检报告</div>
+              </div>
+              <input class="search-input" id="batchSearch" placeholder="搜索页面或模版..." oninput="renderBatch()" />
+            </div>
+            <div class="tbl-wrap">
+              <table>
+                <thead>
+                  <tr><th>页面名称 / 路由</th><th>启用模版</th><th>硬规通过率</th><th>硬伤</th><th>老变量</th><th>状态</th></tr>
+                </thead>
+                <tbody id="batchBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: TREND & MIGRATION -->
+        <section class="view" id="view-trend">
+          <div class="kpi-4">
+            <div class="card kpi"><div class="kpi-l"><span>一期误报率</span><span class="status-pill green">&lt;5%</span></div><div class="kpi-v">3.2%</div><div class="kpi-s">连续 3 周达标</div></div>
+            <div class="card kpi"><div class="kpi-l">一次修复通过率</div><div class="kpi-v">84%</div><div class="kpi-s">↑ 较纯文字规范 29%</div></div>
+            <div class="card kpi"><div class="kpi-l">老变量存量占比</div><div class="kpi-v">28%</div><div class="kpi-s">↓ 本月净下降 6.4%</div></div>
+            <div class="card kpi"><div class="kpi-l">舒适度采纳率</div><div class="kpi-v">72%</div><div class="kpi-s muted">二期盲测样本中</div></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card panel-pad">
+              <div class="panel-title">近 6 周误报率趋势</div>
+              <div class="panel-sub">目标红线严格控制在 5% 以内</div>
+              <svg viewBox="0 0 560 200" style="width:100%;display:block;">
+                <defs>
+                  <linearGradient id="fpArea" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="rgba(0,113,227,0.16)"/>
+                    <stop offset="100%" stop-color="rgba(0,113,227,0)"/>
+                  </linearGradient>
+                </defs>
+                <line x1="36" y1="24" x2="540" y2="24" stroke="#f0f0f3"/>
+                <line x1="36" y1="68" x2="540" y2="68" stroke="#f0f0f3"/>
+                <line x1="36" y1="112" x2="540" y2="112" stroke="#f0f0f3"/>
+                <line x1="36" y1="156" x2="540" y2="156" stroke="#e5e5ea"/>
+                <line x1="36" y1="96" x2="540" y2="96" stroke="#d93025" stroke-width="1.4" stroke-dasharray="5 4"/>
+                <text x="488" y="89" font-size="11" fill="#d93025" font-weight="600">5% 红线</text>
+                <polygon points="62,38 152,62 242,84 332,102 422,115 512,123 512,156 62,156" fill="url(#fpArea)"/>
+                <polyline points="62,38 152,62 242,84 332,102 422,115 512,123" fill="none" stroke="#0071e3" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <g fill="#0071e3" stroke="#fff" stroke-width="2">
+                  <circle cx="62" cy="38" r="4.5"/><circle cx="152" cy="62" r="4.5"/><circle cx="242" cy="84" r="4.5"/>
+                  <circle cx="332" cy="102" r="4.5"/><circle cx="422" cy="115" r="4.5"/><circle cx="512" cy="123" r="4.5"/>
+                </g>
+                <g font-size="11" fill="#1d1d1f" font-weight="600" text-anchor="middle">
+                  <text x="62" y="28">9.1%</text><text x="152" y="52">7.3%</text><text x="242" y="74">5.8%</text>
+                  <text x="332" y="92">4.7%</text><text x="422" y="105">3.8%</text><text x="512" y="113">3.2%</text>
+                </g>
+                <g font-size="11" fill="#86868b" text-anchor="middle">
+                  <text x="62" y="178">W1</text><text x="152" y="178">W2</text><text x="242" y="178">W3</text>
+                  <text x="332" y="178">W4</text><text x="422" y="178">W5</text><text x="512" y="178">W6</text>
+                </g>
+              </svg>
+            </div>
+
+            <div class="card panel-pad">
+              <div class="panel-title">新 Token 迁移进度</div>
+              <div class="panel-sub">按业务线统计（仅存量记账，不拦发版）</div>
+              <div id="migList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: FEISHU CARD -->
+        <section class="view" id="view-feishu">
+          <div class="fs-layout">
+            <div class="card panel-pad">
+              <span class="status-pill indigo" style="margin-bottom:10px;">嵌进研发日常流</span>
+              <div style="font-size:19px;font-weight:700;letter-spacing:-0.02em;margin-bottom:8px;">飞书推送记录与规则配置</div>
+              <p style="font-size:13.5px;color:var(--ink-2);">日常修复完直接在报告页点右上角「推送飞书」即可通知对应人。这里仅用于查看历史推送记录、卡片样式预览与机器人配置。</p>
+              <ul class="fs-rules">
+                <li><span class="fs-chk">✓</span><span>仅 @ 当前分支改动人，避免打扰大群</span></li>
+                <li><span class="fs-chk">✓</span><span>阻断态一键转入缺陷工单，状态自动同步</span></li>
+                <li><span class="fs-chk">✓</span><span>硬伤清零重跑后，卡片自动翻绿放行</span></li>
+              </ul>
+              <div class="seg" id="fsModeSeg">
+                <button class="active" onclick="setFsMode('blocked', this)">预览阻断卡</button>
+                <button onclick="setFsMode('passed', this)">预览放行卡</button>
+              </div>
+              <div class="push-log" id="pushLogList"></div>
+            </div>
+
+            <div class="fs-stage">
+              <div class="fs-meta">
+                <div class="fs-ava">QA</div>
+                <span><b style="color:var(--ink);">EBK 设计质检助手</b> · 项目群机器人 · 刚刚</span>
+              </div>
+              <div class="fs-card" id="fsCard"></div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="mask" id="modalMask">
+  <div class="modal">
+    <div class="m-hd"><span id="mTitle">操作</span><button style="border:none;background:none;font-size:20px;color:var(--ink-3);cursor:pointer;" onclick="closeModal()">×</button></div>
+    <div class="m-bd" id="mBody"></div>
+    <div class="m-ft"><button class="btn" id="mCancelBtn" onclick="closeModal()">取消</button><button class="btn btn-primary" id="mOkBtn" onclick="submitModal()">确认</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const rawReports = {
+  promo: {
+    id: 'promo', name: '权益宣传页 · Banner', route: '/promo/benefits', tpl: '营销宣传页 & Banner', time: '18:42',
+    vpFail: { '800': ['SCN-01'], '1280': ['SCN-01','BUG-01'], '1440': ['SCN-01','BUG-01'], '1680': ['SCN-01','SCN-02'], '1920': ['SCN-01','SCN-02'] },
+    items: [
+      { id:'SCN-01', weight:40, cat:'hard', title:'Banner 高度超标且净距不符', actual:'280px / 净距 20px', expect:'240px / 净距 16px', fix:'高度改回 <b>240px</b>（1280px 下正文换行，不可选 200px）；标题→正文净距改为 <b>16px</b>，正文→按钮改为 <b>24px</b>。', loc:'src/pages/promo/BenefitBanner.tsx:42', vp:'1440px', status:'open' },
+      { id:'SCN-02', weight:40, cat:'hard', title:'右侧主视觉在大屏视口被放大', actual:'width: 100%（+13%）', expect:'固定像素宽高 · 右锚定', fix:'锁定 1440px 基准稿定好的<b>固定像素宽高</b>并保持右侧锚定；大屏留背景，小屏只裁切不缩放。', loc:'src/pages/promo/BenefitBanner.module.less:51', vp:'1680 / 1920', status:'open' },
+      { id:'BUG-01', weight:30, cat:'hard', title:'正文超过 2 行未做省略号截断', actual:'3 行撑高容器', expect:'≤ 2 行 + … 截断', fix:'给正文加<b>两行省略号截断</b>，完整说明放到下方章节；不得缩小字号或拉高 Banner。', loc:'src/pages/promo/BenefitBanner.module.less:18', vp:'1280 / 1440', status:'open' },
+      { id:'COMF-01', weight:20, cat:'comfort', title:'Banner 与紧邻核心利益点建议拼合', actual:'中间留 12px 灰缝', expect:'外层 8px · 内部直角', fix:'删除 12px 缝隙，Banner 与利益点圆角归 <b>0</b>，外层统一设 <b>8px 圆角裁切</b>。', loc:'src/pages/promo/BenefitGrid.tsx:19', vp:'全视口', status:'open' },
+      { id:'COMF-02', weight:20, cat:'comfort', title:'主次操作按钮强调层级偏接近', actual:'2 个强强调按钮', expect:'同区最多 1 个主按钮', fix:'保留 Banner 内主行动入口，下方辅助按钮改为线框或文字样式。', loc:'src/pages/promo/ActionFooter.tsx:12', vp:'全视口', status:'open' },
+      { id:'STY-01', weight:10, cat:'legacy', title:'老组件内部硬编码色值 #4A90E2', actual:'#4A90E2（老库）', expect:'语义 Token', fix:'命中历史组件隔离白名单：<b>只记账、不扣分、不拦上线</b>，已同步迁移趋势。', loc:'ebk-legacy-ui/Card.less:8', vp:'全视口', status:'open' }
+    ]
+  },
+  room: {
+    id: 'room', name: '房态设置 · 通用页', route: '/room/status', tpl: 'B 端通用页模版', time: '18:30',
+    vpFail: { '800': [], '1280': [], '1440': [], '1680': [], '1920': [] },
+    items: [
+      { id:'STY-01', weight:10, cat:'legacy', title:'老筛选栏背景色 #F2F3F5 过渡记账', actual:'#F2F3F5（老库）', expect:'语义 Token', fix:'老组件内部节点已隔离，本期<b>放行不扣分</b>，待 AntD v5 Token 映射表补齐后统一替换。', loc:'ebk-legacy-ui/FilterBar.less:14', vp:'全视口', status:'open' },
+      { id:'STY-03', weight:10, cat:'legacy', title:'旧弹窗底部内边距 18px（非 8px 阶梯）', actual:'18px', expect:'16px / 24px', fix:'过渡期历史组件白名单命中，无需本次改动，已沉淀到迁移大盘。', loc:'src/components/LegacyModal.tsx:27', vp:'全视口', status:'open' },
+      { id:'COMF-03', weight:20, cat:'comfort', title:'表单标签与输入框垂直间距可略微收紧', actual:'12px', expect:'8px（更紧凑）', fix:'二期舒适度建议（不拦发版）：常规桌面表单推荐标签与控件间距保持 <b>8px</b>。', loc:'src/pages/room/StatusForm.tsx:66', vp:'1440px', status:'open' }
+    ]
+  },
+  settle: {
+    id: 'settle', name: '结算对账 · 线上巡检', route: '/finance/settlement', tpl: '线上只读巡检模版', time: '18:35',
+    vpFail: { '800': ['BUG-04'], '1280': ['BUG-04'], '1440': ['BUG-04'], '1680': ['BUG-04'], '1920': ['BUG-04'] },
+    items: [
+      { id:'BUG-04', weight:30, cat:'hard', title:'英文环境出现占位符 {{amount_tip}} 残留', actual:'{{amount_tip}}', expect:'真实译文', fix:'检查 Shark 词条 key 绑定是否缺失英文翻译，补齐后重新触发线上只读巡检。', loc:'src/pages/finance/SettleTable.tsx:103', vp:'EN 全视口', status:'open' },
+      { id:'STY-01', weight:10, cat:'legacy', title:'对账汇总卡沿用老色值 #1A73E8', actual:'#1A73E8', expect:'语义 Token', fix:'线上只读巡检模式不拦发版，已记入结算业务线迁移账本。', loc:'src/pages/finance/SummaryCard.less:9', vp:'全视口', status:'open' },
+      { id:'COMF-04', weight:20, cat:'comfort', title:'金额列建议右对齐并开启等宽数字', actual:'左对齐', expect:'右对齐 · tabular-nums', fix:'二期舒适度建议：多行金额数据右对齐更方便横向比对位数。', loc:'src/pages/finance/SettleTable.tsx:88', vp:'全视口', status:'open' }
+    ]
+  }
+};
+
+let reports = JSON.parse(JSON.stringify(rawReports));
+let curReportId = 'promo';
+let curFilter = 'all';
+let modalCtx = null;
+
+function toast(m) {
+  const t = document.getElementById('toast');
+  t.textContent = m; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+function toggleSb(open) {
+  document.getElementById('sidebar').classList.toggle('open', open);
+  document.getElementById('sbMask').classList.toggle('open', open);
+}
+function goView(v, btn) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('.view').forEach(s => s.classList.remove('active'));
+  document.getElementById('view-' + v).classList.add('active');
+  toggleSb(false);
+}
+function openReport(rid) {
+  curReportId = rid;
+  curFilter = 'all';
+  document.querySelectorAll('#filterSeg button').forEach(b => b.classList.toggle('active', b.dataset.f === 'all'));
+  document.querySelectorAll('.dl-btn').forEach(b => b.classList.remove('active'));
+  goView('report', document.querySelector('[data-v=report]'));
+  renderPushLogs();
+renderAll();
+}
+function setFilter(f) {
+  curFilter = f;
+  document.querySelectorAll('#filterSeg button').forEach(b => b.classList.toggle('active', b.dataset.f === f));
+  document.querySelectorAll('.dl-btn').forEach(b => b.classList.toggle('active', b.dataset.f === f));
+  renderReport();
+}
+
+function getHardOpen(rep) { return rep.items.filter(i => i.cat === 'hard' && i.status === 'open').length; }
+
+function renderAll() {
+  renderSidebarReports();
+  renderReport();
+  renderBatch();
+  renderFeishu(getHardOpen(reports[curReportId]) === 0 ? 'passed' : 'blocked');
+}
+
+let pushLogs = [
+  { time:'18:42', report:'权益宣传页 · Banner', target:'EBK 项目群 · @当前分支研发', state:'阻断卡', ok:false },
+  { time:'18:30', report:'房态设置 · 通用页', target:'设计负责 · EBK 项目群', state:'放行卡', ok:true }
+];
+
+function wireLabel(repId, id) {
+  if (repId === 'room') {
+    if (id === 'STY-01') return '筛选栏 · 线框快照';
+    if (id === 'STY-03') return '弹窗底栏 · 线框快照';
+    if (id === 'COMF-03') return '表单项 · 线框快照';
+  }
+  if (repId === 'settle') {
+    if (id === 'BUG-04') return '明细表格 · 线框快照';
+    if (id === 'STY-01') return '汇总卡 · 线框快照';
+    if (id === 'COMF-04') return '金额列 · 线框快照';
+  }
+  return 'Banner · 线框快照';
+}
+
+function renderWireBody(repId, i, done) {
+  if (repId === 'room' && i.id === 'STY-01') {
+    return `<div style="display:flex;flex-direction:column;gap:8px;">
+      <div style="background:#f2f3f5;border:1px solid #e5e7eb;border-radius:6px;padding:8px;display:flex;align-items:center;gap:6px;">
+        <div class="wf-cell" style="flex:1;background:#fff;border:1px solid #e5e7eb;">日期</div>
+        <div class="wf-cell" style="flex:1;background:#fff;border:1px solid #e5e7eb;">房型</div>
+        <span class="wf-btn">查询</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="wf-tag" style="background:#fef3c7;color:#92400e;">#F2F3F5</span>
+        <span style="font-size:10px;color:#9ca3af;">→ 语义 Token</span>
+      </div>
+    </div>`;
+  }
+  if (repId === 'room' && i.id === 'STY-03') {
+    return `<div style="border:1px solid #e5e7eb;border-radius:7px;overflow:hidden;background:#fff;">
+      <div style="padding:5px 8px;border-bottom:1px solid #f1f5f9;font-size:9px;color:#64748b;font-weight:600;">弹窗标题</div>
+      <div style="padding:8px;display:flex;flex-direction:column;gap:4px;"><div class="wire-bar sm" style="width:70%;"></div></div>
+      <div style="padding:6px 8px 11px;border-top:1px dashed #fbbf24;background:#fffbeb;display:flex;justify-content:flex-end;gap:5px;align-items:center;">
+        <span class="wf-tag" style="background:#fef3c7;color:#92400e;margin-right:auto;">18px</span>
+        <span class="wf-btn ghost">取消</span><span class="wf-btn">确定</span>
+      </div>
+    </div>`;
+  }
+  if (repId === 'room' && i.id === 'COMF-03') {
+    return `<div style="display:flex;flex-direction:column;gap:0;">
+      <div class="wire-bar sm" style="width:34%;background:#cbd5e1;"></div>
+      <div style="height:12px;display:flex;align-items:center;gap:4px;font-size:9px;color:#4f46e5;font-family:var(--mono);"><span style="flex:1;border-top:1px dashed #a5b4fc;"></span>12px<span style="flex:1;border-top:1px dashed #a5b4fc;"></span></div>
+      <div class="wf-input"></div>
+      <div style="margin-top:6px;font-size:9px;color:#64748b;text-align:right;">推荐间距 8px</div>
+    </div>`;
+  }
+  if (repId === 'settle' && i.id === 'BUG-04') {
+    return `<div style="display:flex;flex-direction:column;gap:5px;">
+      <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:5px;">
+        <div class="wf-cell" style="background:#e5e7eb;color:#374151;font-weight:600;">Item</div>
+        <div class="wf-cell" style="background:#e5e7eb;color:#374151;font-weight:600;">Hint</div>
+        <div class="wf-cell">Fee</div>
+        <div class="wf-cell err">{{amount_tip}}</div>
+        <div class="wf-cell">Tax</div>
+        <div class="wf-cell" style="background:#f0fdf4;color:#15803d;">Included</div>
+      </div>
+    </div>`;
+  }
+  if (repId === 'settle' && i.id === 'STY-01') {
+    return `<div style="border:1px solid #dbeafe;background:#f8fafc;border-radius:7px;padding:9px;display:flex;flex-direction:column;gap:7px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:10px;color:#64748b;">结算汇总</span>
+        <span class="wf-tag" style="background:#dbeafe;color:#1a73e8;">#1A73E8</span>
+      </div>
+      <div style="font-size:15px;font-weight:700;color:#1a73e8;font-family:var(--mono);">¥128,450</div>
+      <div style="height:4px;border-radius:99px;background:#e2e8f0;overflow:hidden;"><div style="width:62%;height:100%;background:#1a73e8;"></div></div>
+    </div>`;
+  }
+  if (repId === 'settle' && i.id === 'COMF-04') {
+    return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div style="background:#fef2f2;border-radius:5px;padding:6px;font-family:var(--mono);font-size:9.5px;color:#6b7280;line-height:1.6;">
+        <div style="color:#9ca3af;font-size:8.5px;">左对齐</div>
+        <div>¥82.00</div><div>¥1,240.50</div><div>¥9.00</div>
+      </div>
+      <div style="background:#f0fdf4;border-radius:5px;padding:6px;font-family:var(--mono);font-size:9.5px;color:#15803d;text-align:right;line-height:1.6;font-variant-numeric:tabular-nums;">
+        <div style="color:#16a34a;font-size:8.5px;">右对齐等宽</div>
+        <div>¥82.00</div><div>¥1,240.50</div><div>¥9.00</div>
+      </div>
+    </div>`;
+  }
+  return `<div class="wire-row">
+    <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
+      <div class="wire-bar"></div>
+      <div class="wire-bar sm"></div>
+      <div class="wire-bar" style="width:52%;height:12px;border-radius:4px;background:${done?'#dcfce7':'#f1f5f9'};"></div>
+    </div>
+    <div class="wire-img">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg>
+    </div>
+  </div>`;
+}
+
+function renderPushLogs() {
+  const el = document.getElementById('pushLogList');
+  if (!el) return;
+  el.innerHTML = `<div style="font-size:12px;font-weight:600;color:var(--ink-2);">最近推送记录（${pushLogs.length}）</div>` +
+    pushLogs.map(l => `<div class="push-log-item"><span><b>${l.report}</b> · ${l.target}</span><span style="white-space:nowrap;color:${l.ok?'var(--green)':'var(--red)'};font-weight:600;">${l.state} · ${l.time}</span></div>`).join('');
+}
+
+function renderSidebarReports() {
+  const el = document.getElementById('sidebarReports');
+  el.innerHTML = Object.values(reports).map(r => {
+    const h = getHardOpen(r);
+    const dotColor = h > 0 ? 'var(--red)' : 'var(--green)';
+    return `
+      <button class="rep-item ${r.id === curReportId ? 'active' : ''}" onclick="openReport('${r.id}')">
+        <div class="rep-left">
+          <span class="rep-dot" style="background:${dotColor}"></span>
+          <div style="min-width:0;">
+            <div class="rep-name">${r.name}</div>
+            <div class="rep-sub">${r.time}</div>
+          </div>
+        </div>
+        <span class="rep-cnt ${h>0?'red':'green'}">${h>0?`${h} 阻断`:'✓'}</span>
+      </button>
+    `;
+  }).join('');
+
+  const totalBlkPages = Object.values(reports).filter(r => getHardOpen(r) > 0).length;
+  const curHard = getHardOpen(reports[curReportId]);
+  const nb = document.getElementById('navHardBadge');
+  nb.textContent = curHard === 0 ? '✓' : curHard;
+  nb.className = 'nav-badge' + (curHard === 0 ? ' ok' : '');
+  document.getElementById('bBlkNum').textContent = totalBlkPages;
+}
+
+function renderReport() {
+  const rep = reports[curReportId];
+  const hOpen = getHardOpen(rep);
+  const cCnt = rep.items.filter(i => i.cat === 'comfort').length;
+  const lCnt = rep.items.filter(i => i.cat === 'legacy').length;
+  const passed = 14 - hOpen;
+  const pct = Math.round(passed / 14 * 100);
+
+  document.getElementById('topCrumb').innerHTML = `报告 / <b>${rep.name}</b>`;
+  const tg = document.getElementById('topGate');
+  tg.textContent = hOpen === 0 ? '60 分门槛已通过 · 可放行' : `阻断中 · ${hOpen} 项硬伤`;
+  tg.className = 'status-pill ' + (hOpen === 0 ? 'green' : 'red');
+
+  document.getElementById('heroPass').textContent = `${passed} / 14 通过`;
+  document.getElementById('heroTpl').textContent = rep.tpl;
+  document.getElementById('heroPct').textContent = `${pct}%`;
+  const ring = document.getElementById('heroRing');
+  ring.setAttribute('stroke-dashoffset', String(201 * (1 - pct / 100)));
+  ring.setAttribute('stroke', hOpen === 0 ? '#1e8e3e' : '#d93025');
+
+  document.getElementById('cHard').textContent = hOpen;
+  document.getElementById('cComf').textContent = cCnt;
+  document.getElementById('cLeg').textContent = lCnt;
+  const tot = Math.max(hOpen + cCnt + lCnt, 1);
+  document.getElementById('segHard').style.width = `${(hOpen / tot) * 100}%`;
+  document.getElementById('segComf').style.width = `${(cCnt / tot) * 100}%`;
+  document.getElementById('segLeg').style.width = `${(lCnt / tot) * 100}%`;
+  document.getElementById('distTotal').textContent = `共 ${hOpen + cCnt + lCnt} 条`;
+
+  // 5-viewport status
+  let okCount = 0;
+  document.getElementById('vpMatrix').innerHTML = ['800','1280','1440','1680','1920'].map(vp => {
+    const ids = rep.vpFail[vp] || [];
+    const stillFail = ids.some(id => {
+      const it = rep.items.find(x => x.id === id);
+      return it && it.status === 'open';
+    });
+    if (!stillFail) okCount++;
+    return `<div class="vp-chip ${stillFail?'fail':''}">${vp}<span>${stillFail?'未过':'✓'}</span></div>`;
+  }).join('');
+  document.getElementById('vpSummary').textContent = `${okCount} / 5 通过`;
+
+  // Cards
+  const list = rep.items.filter(i => curFilter === 'all' || i.cat === curFilter);
+  document.getElementById('findingsList').innerHTML = list.map(i => {
+    const done = i.status !== 'open';
+    const cls = done ? 'green' : i.cat === 'hard' ? '' : i.cat === 'comfort' ? 'indigo' : 'amber';
+    const pill = i.status === 'fixed' ? '<span class="status-pill green">已修复</span>'
+      : i.status === 'fp' ? '<span class="status-pill" style="background:#f1f3f5;color:#515154;">已标误报</span>'
+      : i.status === 'exempt' ? `<span class="status-pill amber">豁免 ${i.ttl}</span>`
+      : i.cat === 'hard' ? '<span class="status-pill red">硬伤必改</span>'
+      : i.cat === 'comfort' ? '<span class="status-pill indigo">二期建议</span>'
+      : '<span class="status-pill amber">老变量记账</span>';
+
+    const btns = done
+      ? `<button class="btn btn-sm" onclick="setStatus('${i.id}','open')">撤销恢复</button>`
+      : `${i.cat==='hard'?`<button class="btn btn-green btn-sm" onclick="setStatus('${i.id}','fixed')">✓ 模拟修复</button>`:''}
+         <button class="btn btn-sm" onclick="copyFix('${i.id}')">复制给 Cursor</button>
+         <button class="btn btn-sm" onclick="openModal('fp','${i.id}')">标误报</button>
+         <button class="btn btn-sm" onclick="openModal('exempt','${i.id}')">豁免</button>`;
+
+    return `
+      <article class="finding ${done?'done':''}">
+        <div class="snap-col">
+          <div class="wire">
+            <div class="wire-focus ${cls}"></div>
+            <span class="wire-pin ${cls}">${done?'✓':i.id}</span>
+            ${renderWireBody(rep.id, i, done)}
+          </div>
+          <div class="snap-meta"><span>${wireLabel(rep.id, i.id)}</span><span>${i.vp}</span></div>
+        </div>
+        <div class="f-main">
+          <div class="f-head">
+            <div>
+              <div class="f-id">${i.id} · 优先级权重 ${i.weight}</div>
+              <div class="f-title">${i.title}</div>
+            </div>
+            ${pill}
+          </div>
+          <div class="diff-table">
+            <div class="diff-box actual"><span>线上实际</span><b>${i.actual}</b></div>
+            <div class="diff-box expect"><span>规范期望</span><b>${i.expect}</b></div>
+          </div>
+          <div class="fix-note"><b>直白改法：</b>${i.fix}</div>
+          <div class="f-foot">
+            <span class="f-loc">${i.loc}</span>
+            <div class="f-btns">${btns}</div>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join('') || `<div class="card panel-pad" style="text-align:center;color:var(--ink-3);">当前筛选下无待处理项</div>`;
+}
+
+function renderBatch() {
+  const q = (document.getElementById('batchSearch')?.value || '').trim().toLowerCase();
+  const rows = Object.values(reports).filter(r => !q || (r.name + r.route + r.tpl).toLowerCase().includes(q));
+  document.getElementById('batchBody').innerHTML = rows.map(r => {
+    const h = getHardOpen(r);
+    const l = r.items.filter(i => i.cat === 'legacy' && i.status === 'open').length;
+    const pct = Math.round((14 - h) / 14 * 100);
+    const st = h > 0 ? '<span class="status-pill red">阻断</span>' : l > 0 ? '<span class="status-pill amber">放行·记账</span>' : '<span class="status-pill green">已放行</span>';
+    return `
+      <tr onclick="openReport('${r.id}')">
+        <td><b style="color:var(--ink);display:block;">${r.name}</b><span style="font-family:var(--mono);font-size:11px;color:var(--ink-3);">${r.route}</span></td>
+        <td>${r.tpl}</td>
+        <td><span class="mini-bar ${h>0?'warn':''}"><i style="width:${pct}%"></i></span><b>${14-h}/14</b> (${pct}%)</td>
+        <td style="font-weight:700;color:${h>0?'var(--red)':'var(--green)'};">${h}</td>
+        <td>${l}</td>
+        <td>${st}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function renderFeishu(mode) {
+  const rep = reports[curReportId];
+  const h = getHardOpen(rep);
+  document.querySelectorAll('#fsModeSeg button').forEach((b, idx) => b.classList.toggle('active', (idx===0 && mode==='blocked') || (idx===1 && mode==='passed')));
+  const isOk = mode === 'passed';
+  document.getElementById('fsCard').innerHTML = `
+    <div class="fs-hd ${isOk?'green':'red'}">
+      <span>${isOk?'质检已通过 · 可放行上线':'质检未通过 · 阻断上线'}</span>
+      <span style="font-size:11.5px;opacity:.9;">${isOk?'60 分达标':'提测门禁'}</span>
+    </div>
+    <div class="fs-bd">
+      <div class="fs-kv">
+        <div><span>检查页面</span><b>${rep.name}</b></div>
+        <div><span>硬规状态</span><b style="color:${isOk?'var(--green)':'var(--red)'};">${isOk?'14 / 14 全部通过':`剩余 ${h || 3} 项硬伤待清零`}</b></div>
+      </div>
+      <div class="fs-list">
+        ${isOk
+          ? `<div>• 一期试点硬规全部清零，5 档视口复验正常</div><div>• 舒适度微调建议不拦本次发版</div>`
+          : rep.items.filter(i=>i.cat==='hard').map(i=>`<div>• <b>${i.id}</b>：${i.title}（${i.actual}）</div>`).join('')
+        }
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn ${isOk?'btn-green':'btn-primary'} btn-sm" onclick="goView('report',document.querySelector('[data-v=report]'))">${isOk?'查看完整报告':'打开报告看改法'}</button>
+        ${!isOk?`<button class="btn btn-sm" onclick="toast('已创建缺陷工单 BUG-2026-0421 并指派当前分支研发')">一键转缺陷工单</button>`:''}
+      </div>
+    </div>
+  `;
+}
+
+function setFsMode(m) { renderFeishu(m); }
+
+function setStatus(id, st) {
+  const it = reports[curReportId].items.find(x => x.id === id);
+  it.status = st;
+  renderAll();
+  const remain = getHardOpen(reports[curReportId]);
+  toast(st === 'fixed'
+    ? (remain === 0 ? `已清零硬伤！可点右上角「推送飞书」通知放行` : `已修复 ${id}，剩余 ${remain} 项硬伤`)
+    : `已恢复 ${id}`);
+}
+function copyText(text, okMsg) {
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    toast(ok ? okMsg : '浏览器限制自动复制，请手动全选复制');
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(() => toast(okMsg)).catch(fallback);
+  } else {
+    fallback();
+  }
+}
+function copyFix(id) {
+  const it = reports[curReportId].items.find(x => x.id === id);
+  copyText(`请按 EBK 设计规范修复 ${it.loc} 的 ${it.id}：当前 ${it.actual}，期望 ${it.expect}。`, '已复制修改指令，可直接粘贴给 Cursor');
+}
+function getShareUrl(repId) {
+  const isLocal = window.location.protocol === 'file:';
+  return isLocal ? `https://ebk-qa.internal/reports/${repId}` : `${window.location.href.split('#')[0].split('?')[0]}?report=${repId}`;
+}
+function openShareModal() {
+  const rep = reports[curReportId];
+  const h = getHardOpen(rep);
+  const leg = rep.items.filter(i => i.cat === 'legacy' && i.status === 'open').length;
+  const passed = 14 - h;
+  const pct = Math.round((passed / 14) * 100);
+  const shareUrl = getShareUrl(rep.id);
+  const statusTxt = h > 0 ? `阻断中（剩余 ${h} 项硬伤）` : '已放行（硬伤清零）';
+  const summary = `【EBK 设计质检报告】${rep.name}\n状态：${statusTxt} · 硬规通过 ${passed}/14（${pct}%）${leg ? `\n备注：老变量记账 ${leg} 项（不拦发版）` : ''}\n链接：${shareUrl}`;
+  modalCtx = { type: 'share', shareUrl, summary };
+  document.getElementById('mTitle').textContent = `分享报告 · ${rep.name}`;
+  document.getElementById('mCancelBtn').textContent = '关闭';
+  document.getElementById('mOkBtn').textContent = '复制摘要与链接';
+  document.getElementById('mBody').innerHTML = `
+    <div class="field">
+      <label>报告链接</label>
+      <input id="shareLinkInput" readonly value="${shareUrl}" style="font-family:var(--mono);font-size:12.5px;background:var(--surface-2);" onclick="this.select()">
+    </div>
+    <div class="field">
+      <label>分享摘要（可直接粘贴到飞书群）</label>
+      <textarea id="shareSummaryInput" readonly style="background:var(--surface-2);" onclick="this.select()">${summary}</textarea>
+    </div>
+    <div style="font-size:12px;color:var(--ink-3);line-height:1.55;">如需直接推送给对应设计师或研发，请使用右上角「推送飞书」。当前为离线原型，链接为演示占位地址。</div>`;
+  document.getElementById('modalMask').classList.add('open');
+}
+function openPushModal() {
+  const rep = reports[curReportId];
+  const h = getHardOpen(rep);
+  const passed = 14 - h;
+  const stateLabel = h > 0 ? `阻断卡 · 剩余 ${h} 项硬伤` : '放行卡 · 硬伤已清零';
+  const stateColor = h > 0 ? 'var(--red)' : 'var(--green)';
+  const stateBg = h > 0 ? 'var(--red-soft)' : 'var(--green-soft)';
+  modalCtx = { type: 'push', repName: rep.name, h };
+  document.getElementById('mTitle').textContent = `推送到飞书 · ${rep.name}`;
+  document.getElementById('mCancelBtn').textContent = '取消';
+  document.getElementById('mOkBtn').textContent = '立即推送';
+  document.getElementById('mBody').innerHTML = `
+    <div class="field">
+      <label>接收对象（可多选）</label>
+      <div class="rcp-row">
+        <label class="rcp-chip"><input type="checkbox" checked value="当前分支研发">当前分支研发</label>
+        <label class="rcp-chip"><input type="checkbox" checked value="设计负责人">设计负责人</label>
+        <label class="rcp-chip"><input type="checkbox" checked value="EBK 项目群">EBK 项目群</label>
+      </div>
+    </div>
+    <div class="field">
+      <label>将发送的卡片状态</label>
+      <div style="padding:12px 14px;border-radius:10px;border:1px solid var(--hairline);background:var(--surface-2);display:flex;justify-content:space-between;align-items:center;gap:12px;">
+        <div>
+          <div style="font-size:13px;font-weight:600;color:var(--ink);">${rep.name}（${passed}/14 通过）</div>
+          <div style="font-size:12px;color:var(--ink-3);margin-top:3px;">${h > 0 ? '包含问题定位、改法与一键跳转链接' : '通知相关人本次检查已通过，可继续发版'}</div>
+        </div>
+        <span style="padding:4px 9px;border-radius:999px;font-size:11.5px;font-weight:600;color:${stateColor};background:${stateBg};white-space:nowrap;">${stateLabel}</span>
+      </div>
+    </div>
+    <div class="field">
+      <label>附言（选填）</label>
+      <input id="pushNote" placeholder="例如：已按规范改完，麻烦复查放行">
+    </div>`;
+  document.getElementById('modalMask').classList.add('open');
+}
+function openModal(type, id) {
+  modalCtx = { type, id };
+  document.getElementById('mCancelBtn').textContent = '取消';
+  document.getElementById('mOkBtn').textContent = '确认';
+  document.getElementById('mTitle').textContent = type === 'fp' ? `标记误报 · ${id}` : `申请豁免 · ${id}`;
+  document.getElementById('mBody').innerHTML = type === 'fp'
+    ? `<div class="field"><label>误报原因（必填，回流误报率统计）</label><textarea id="mReason" placeholder="例如：此元素为活动角标装饰，不属于正文溢出..."></textarea></div>`
+    : `<div class="field"><label>豁免原因（必填）</label><textarea id="mReason" placeholder="例如：大促临期临时放宽，下迭代补齐..."></textarea></div>
+       <div class="field"><label>审批设计师</label><select><option>孙梓源（设计负责人）</option><option>EBK 规范组值班</option></select></div>
+       <div class="field"><label>有效期（TTL）</label><select id="mTTL"><option value="14天">14 天</option><option value="30天" selected>30 天</option><option value="60天">60 天</option></select></div>`;
+  document.getElementById('modalMask').classList.add('open');
+}
+function closeModal() { document.getElementById('modalMask').classList.remove('open'); }
+function submitModal() {
+  if (modalCtx && modalCtx.type === 'share') {
+    copyText(modalCtx.summary, '已复制飞书摘要与报告链接');
+    return;
+  }
+  if (modalCtx && modalCtx.type === 'push') {
+    const targets = [...document.querySelectorAll('.rcp-chip input:checked')].map(el => el.value);
+    if (!targets.length) return toast('请至少选择 1 个接收对象');
+    const now = new Date();
+    const hhmm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    pushLogs.unshift({
+      time: hhmm,
+      report: modalCtx.repName,
+      target: targets.join(' · '),
+      state: modalCtx.h > 0 ? '阻断卡' : '放行卡',
+      ok: modalCtx.h === 0
+    });
+    renderPushLogs();
+    closeModal();
+    toast(`已推送「${modalCtx.h > 0 ? '阻断卡' : '放行卡'}」给 ${targets.length} 个对象`);
+    return;
+  }
+  const r = (document.getElementById('mReason')?.value || '').trim();
+  if (!r) return toast('请先填写原因');
+  const it = reports[curReportId].items.find(x => x.id === modalCtx.id);
+  it.status = modalCtx.type;
+  if (modalCtx.type === 'exempt') it.ttl = document.getElementById('mTTL').value;
+  closeModal(); renderAll();
+  toast(modalCtx.type === 'fp' ? `已标记 ${it.id} 为误报` : `已申请 ${it.id} 豁免（${it.ttl}）`);
+}
+function rescan() {
+  const b = document.getElementById('rescanBtn');
+  b.disabled = true; b.textContent = '复查中…';
+  setTimeout(() => { b.disabled = false; b.textContent = '重跑复查'; toast('复查完成，报告与视口状态已刷新'); }, 480);
+}
+function resetCurrent() {
+  reports = JSON.parse(JSON.stringify(rawReports));
+  curFilter = 'all';
+  document.querySelectorAll('#filterSeg button').forEach(b => b.classList.toggle('active', b.dataset.f === 'all'));
+  renderAll();
+  toast('已重置全部演示数据');
+}
+
+document.getElementById('migList').innerHTML = [
+  ['营销宣传页',86],['房态与房价',74],['订单处理',68],['结算与对账',59],['门店基础',72]
+].map(([n,p]) => `<div class="mig-row"><span style="font-weight:500;color:var(--ink-2);">${n}</span><div class="mig-track"><div class="mig-fill" style="width:${p}%"></div></div><b style="text-align:right;">${p}%</b></div>`).join('');
+
+renderAll();
+</script>
+</body>
+</html>
