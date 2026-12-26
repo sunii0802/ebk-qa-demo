@@ -1,0 +1,10 @@
+---
+description: 固定报告壳与纯数据文件的修改边界
+alwaysApply: true
+---
+
+# 报告壳与数据拆分约束
+
+1. 日常填充或更新本地质检试跑数据时，只能修改 `report-data.js`，严禁修改 `index.html` 的 CSS、DOM 结构或渲染脚本。
+2. 修改报告视觉样式、交互或布局时，只能修改 `index.html`，并保持对 `window.REPORT_DATA` 现有字段及缺失字段的向后兼容（`|| []` 空值兜底）。
+3. 每次改动后必须保证不依赖构建工具、不依赖 fetch 本地 json，双击 `file://` 与 GitHub Pages 都能直接运行。
