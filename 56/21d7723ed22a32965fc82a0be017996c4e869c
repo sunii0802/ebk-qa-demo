@@ -1,0 +1,58 @@
+README.md
+  s_2c0f38a96c4489::t_17864bc63dcb02 1-35
+.cursor/rules/report-shell-guard.mdc
+  s_2c0f38a96c4489::t_20cc85e792b5ff 1-10
+index.html
+  s_2c0f38a96c4489::t_4f5485d4f98f56 897,1374-1392
+  s_2c0f38a96c4489::t_1509aa9799f7a6 1433-1445
+  s_2c0f38a96c4489::t_2d2171cea59470 1892
+  s_2c0f38a96c4489::t_d461ac7f6a7e62 2909-2910
+  s_2c0f38a96c4489::t_8845869fadf1d5 2920
+  s_2c0f38a96c4489::t_f6b7ceecb5f396 2921
+  s_2c0f38a96c4489::t_e54ebc0dbbdc1f 2862
+  s_2c0f38a96c4489::t_67cb0594a44dd6 3023-3031
+  s_2c0f38a96c4489::t_4d805d8f873419 2000
+  s_2c0f38a96c4489::t_f3c98ac239c2dd 2825,2843
+  s_2c0f38a96c4489::t_b05fd132f040f9 1845,1847
+  s_2c0f38a96c4489::t_9b6754d0f7eb5a 1144
+  s_2c0f38a96c4489::t_1e51e2ae2bfa3d 2698
+  s_2c0f38a96c4489::t_f089f8d72c298e 1654-1655
+  s_2c0f38a96c4489::t_af358d7205e002 467
+  s_2c0f38a96c4489::t_f0299977148e49 1774
+  s_2c0f38a96c4489::t_daf879a01802b8 1914-1915
+  s_2c0f38a96c4489::t_757b91d78cae1a 2839
+  s_2c0f38a96c4489::t_80fa5902fb2b47 328
+  s_2c0f38a96c4489::t_5185f73b331c22 600
+  s_2c0f38a96c4489::t_cb815a1089cf1e 905
+  s_2c0f38a96c4489::t_2ccca881f12f2b 2987
+  s_2c0f38a96c4489::t_4f6ae9284956eb 462
+  s_2c0f38a96c4489::t_819d813174d028 2918-2919
+  s_2c0f38a96c4489::t_a8e231aeb3d0be 455
+  s_2c0f38a96c4489::t_66ad8902330f40 1616-1620
+  s_2c0f38a96c4489::t_08d01b070d0a08 470
+  s_2c0f38a96c4489::t_966ccf887edcd3 2211
+  s_2c0f38a96c4489::t_0e4f462c71f23d 2316-2317
+  s_2c0f38a96c4489::t_bb9fd9aff2b10d 1473
+  s_2c0f38a96c4489::t_2853ad1be7ee05 1857,1860
+  s_2c0f38a96c4489::t_f802a1025bd26b 1462-1463
+  s_2c0f38a96c4489::t_7707c5803f2173 458
+  s_2c0f38a96c4489::t_b7c5c0189aad04 2711
+report-data.js
+  s_2c0f38a96c4489::t_4f5485d4f98f56 1-252
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "5621d7723ed22a32965fc82a0be017996c4e869c",
+  "prompts": {},
+  "sessions": {
+    "s_2c0f38a96c4489": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "6839dc41-544a-4860-9279-bf936f003210",
+        "model": "default"
+      },
+      "human_author": "Sunii <sonjeawon@lpt037736.cn1.global.ctrip.com>"
+    }
+  }
+}
