@@ -1,0 +1,38 @@
+index.html
+  s_2c0f38a96c4489::t_d5ebded1133c70 430
+  s_2c0f38a96c4489::t_fd0fae4aa587da 1934
+  s_2c0f38a96c4489::t_97db09d3825bb7 1459-1472,1475-1488
+  s_2c0f38a96c4489::t_013fd3b535fc49 2475,2477-2480
+  s_2c0f38a96c4489::t_d4666b497ff823 1690-1691
+  s_2c0f38a96c4489::t_539e39bfc959ae 329
+  s_2c0f38a96c4489::t_c489c645134601 412-419,426
+  s_2c0f38a96c4489::t_3991a3a7f2015f 320-321,323
+  s_2c0f38a96c4489::t_84deb63a52aa34 662-666,668-672,674
+  s_2c0f38a96c4489::t_d49bba1c646576 306,310
+  s_2c0f38a96c4489::t_eedc1c5446ad3e 1897-1899
+  s_2c0f38a96c4489::t_43970cb9388f5a 1684
+  s_2c0f38a96c4489::t_72060e31305cda 1377
+  s_2c0f38a96c4489::t_ab915f705f3b02 2455,2457-2460
+  s_2c0f38a96c4489::t_fdc0b03f62d80f 285
+  s_2c0f38a96c4489::t_a41bd9c584885e 478-480
+  s_2c0f38a96c4489::t_e1f11fcb5542cf 2960
+  s_2c0f38a96c4489::t_16a01c53607bd0 1145
+  s_2c0f38a96c4489::t_aa0ca39e9b648a 362-363,365
+  s_2c0f38a96c4489::t_5b37967416e489 667
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "cada4d6cc4f25ed0e2fdc5a29889fd0a2e8df3bd",
+  "prompts": {},
+  "sessions": {
+    "s_2c0f38a96c4489": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "6839dc41-544a-4860-9279-bf936f003210",
+        "model": "default"
+      },
+      "human_author": "Sunii <sonjeawon@lpt037736.cn1.global.ctrip.com>"
+    }
+  }
+}
