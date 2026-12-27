@@ -1748,8 +1748,8 @@ window.REPORT_DATA = {
     {
       "id": "LAY-01",
       "dim": {
-        "zh": "布局对齐",
-        "en": "Layout Alignment"
+        "zh": "组件组合与排布",
+        "en": "Composition & Layout"
       },
       "name": {
         "zh": "同级信息对齐一致性",
