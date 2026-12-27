@@ -409,15 +409,17 @@
 
   .finding-preview {
     background: var(--surface-subtle); border-right: 1px solid var(--border);
-    padding: 14px; display: flex; flex-direction: column; justify-content: flex-start; gap: 10px;
+    padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    align-self: stretch; min-height: 100%;
   }
   .finding-snap {
-    height: 168px; max-height: 168px; overflow: hidden; border-radius: 6px;
-    background: var(--surface);
+    position: relative; height: 168px; max-height: 168px; overflow: hidden; border-radius: 6px;
+    background: var(--surface); flex: 0 0 auto;
   }
   .finding-snap img {
     width: 100%; height: 100%; object-fit: cover; object-position: top; display: block;
   }
+  .finding-snap .snap-tag { z-index: 3; }
   .wire-box {
     background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
     padding: 10px; position: relative; min-height: 94px;
@@ -431,10 +433,13 @@
     font-size: 10px; font-weight: 600; font-family: var(--mono);
     padding: 1px 6px; border-radius: 3px; background: var(--red); color: #fff;
   }
-  .wire-box.ok .wire-tag { background: var(--green); }
-  .wire-box.amber .wire-tag { background: #D97706; }
-  .wire-box.indigo .wire-tag { background: var(--indigo); }
-  .wire-foot { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .wire-box.ok .wire-tag, .snap-tag.ok { background: var(--green); }
+  .wire-box.amber .wire-tag, .snap-tag.amber { background: #D97706; }
+  .wire-box.indigo .wire-tag, .snap-tag.indigo { background: var(--indigo); }
+  .wire-foot {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: auto; font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums;
+  }
 
   /* Mini Wireframe Types */
   .wf-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -552,21 +557,34 @@
     position: absolute; inset: -4px; border: 2px solid transparent; border-radius: 7px;
     pointer-events: none; transition: border-color 0.15s, background 0.15s;
   }
-  .pin-ring.active { border-color: var(--red); background: rgba(220,38,38,0.04); }
-  .pin-ring.fixed { border-color: var(--green); background: rgba(22,163,74,0.03); }
+  .pin-ring.active { border-color: #DC2626; background: transparent; box-shadow: none; }
+  .pin-ring.fixed { border-color: #DC2626; background: transparent; box-shadow: none; }
   .pin-btn {
     position: absolute; top: -11px; right: -11px;
     width: 22px; height: 22px; border-radius: 50%;
     background: var(--red); color: #fff; font-size: 11px; font-weight: 700;
     display: flex; align-items: center; justify-content: center;
     border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.22);
-    z-index: 20; pointer-events: auto; transition: transform 0.12s;
+    z-index: 20; pointer-events: auto; opacity: 1; transition: transform 0.12s;
   }
   .pin-btn:hover { transform: scale(1.1); }
-  .pin-btn.active { background: #111827; transform: scale(1.12); }
+  .pin-btn.active { background: #111827; transform: scale(1.12); z-index: 40; opacity: 1; }
+  .canvas-shot { position: relative; width: 100%; isolation: isolate; }
+  .canvas-shot img { display: block; width: 100%; height: auto; position: relative; z-index: 1; }
+  .canvas-shot-mark {
+    position: absolute; border: 2px solid #DC2626; background: transparent; box-shadow: none;
+    border-radius: 4px; pointer-events: none; z-index: 15;
+  }
+  .canvas-shot .pin-btn { z-index: 20; }
+  .canvas-shot .pin-btn.active { z-index: 40; }
   .pin-btn.fixed { background: var(--green); }
   .pin-btn.indigo { background: var(--indigo); }
   .pin-btn.amber { background: #D97706; }
+  .pin-btn.active,
+  .pin-btn.active.fixed,
+  .pin-btn.active.indigo,
+  .pin-btn.active.amber { background: #111827; }
+  .vp-body.shot-mode { padding: 0; }
   .cell-anchor { position: relative; display: inline-block; padding: 3px 8px; border-radius: 4px; overflow: visible; }
 
   .inspector { background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
@@ -857,7 +875,7 @@
     <nav class="nav-group" id="sidebarNav"></nav>
     <div class="sidebar-foot">
       <span style="display:inline-flex;align-items:center;"><i class="live-dot"></i><span class="sidebar-foot-text" id="footStatus">一期硬规运行中</span></span>
-      <span class="sidebar-foot-text" style="font-family:var(--mono);">rules 1.1.0</span>
+      <span class="sidebar-foot-text" id="rulesVersionFoot" style="font-family:var(--mono);"></span>
     </div>
   </aside>
 
@@ -931,6 +949,7 @@ const T = {
     condPassTag: (n) => `已测通过 · ${n} 项未验证`,
     testedRatio: (p, t) => `${p} / ${t} 已测通过`,
     unvNotCounted: (n) => `${n} 项未验证 · 不计入分母`,
+    relatedRules: "关联规则",
     catUnverified: "未验证",
     envJumpLabel: (u, e) => `${u} 项未验证 · ${e} 项环境限制 · 查看详情`,
     envJumpCollapse: "收起环境说明",
@@ -956,9 +975,9 @@ const T = {
     share: "分享",
     pushFeishu: "推送飞书",
     rescan: "重跑复查",
-    tipTag: "演示说明",
-    tipBody: "「演示：模拟修复」仅用于体验状态翻绿，随时可点「撤销模拟」或右侧「重置演示」恢复初始阻断态。",
-    resetDemo: "重置演示",
+    tipTag: "试跑说明",
+    tipBody: "当前仅展示真实试跑与复测数据，未接入飞书前不展示虚构历史趋势或假推送。",
+    resetDemo: "重置标记",
     gotIt: "知道了",
     passedRatio: (p, t) => `${p} / ${t} 通过`,
     ruleSetPrefix: "规则集：",
@@ -977,9 +996,8 @@ const T = {
     actualLabel: "线上实际",
     expectedLabel: "规范期望",
     fixLabel: "改法建议",
-    btnSimFix: "演示：模拟修复",
-    btnFixed: "已模拟修复",
-    btnUndo: "撤销模拟",
+    btnFixed: "已修复",
+    btnUndo: "撤销标记",
     btnLocate: "画布定位",
     btnCopy: "复制改法",
     btnFp: "标误报",
@@ -995,12 +1013,12 @@ const T = {
     inspTitle: "问题列表",
     backToReport: "返回报告",
     // Batch
-    kpiScanned: "今日已巡检",
-    kpiScannedSub: "与下方列表总数实时对齐",
+    kpiScanned: "已巡检页面",
+    kpiScannedSub: "与下方真实试跑列表对齐",
     kpiBlocked: "当前阻断页",
     kpiBlockedSub: "硬伤清零即解除门禁",
     kpiAvgPass: "平均硬规通过率",
-    kpiAvgPassSub: "按页面类型启用 11 / 14 / 16 项硬规",
+    kpiAvgPassSub: () => sceneRuleCountText("按页面类型启用", "项硬规"),
     kpiLegacy: "老样式记账",
     kpiLegacySub: "仅记录存量，不拦上线",
     batchTableTitle: "全部巡检页面（点击任意行进入体检详情）",
@@ -1063,14 +1081,14 @@ const T = {
     feishuColState: "卡片状态",
     // Rules & Skills Hub (#6)
     repoTitle: "本报告规则来源",
-    repoTag: "规则 1.1.0 · 6 个 Skill",
+    repoTag: () => RULES_VERSION ? `规则 ${RULES_VERSION} · ${REPO_SUB_SKILLS.length} 个 Skill` : `${REPO_SUB_SKILLS.length} 个 Skill`,
     repoDesc: "本页规则、Skill 清单和页面启用范围与规则仓库当前版本一致。规则和模板仍在规则仓库维护，不在报告里改规则。",
-    repoExpand: "展开查看 6 个 Skill",
+    repoExpand: () => `展开查看 ${REPO_SUB_SKILLS.length} 个 Skill`,
     repoCollapse: "收起 Skill 明细",
     repoMeta1: "规则仓库：sunii0802/ebk-design-skills",
     repoMeta2: "规则真源：shared/rules-pilot-16.json",
-    repoMeta3: "当前版本：90b3cd7 · 规则 1.1.0",
-    capLeftTitle: "本次检查依据的一期 16 项硬规",
+    repoMeta3: () => RULES_VERSION ? `当前版本：90b3cd7 · 规则 ${RULES_VERSION}` : "当前版本：90b3cd7",
+    capLeftTitle: () => `本次检查依据的一期 ${PILOT_RULES.length} 项硬规`,
     capLeftSub: "与规则仓库 rules-pilot-16.json 当前版本一致",
     capRightTitle: "页面启用范围",
     capRightSub: "与规则仓库 ebk-qa-source-guard 当前版本一致",
@@ -1090,7 +1108,7 @@ const T = {
     btnEnable: "开启接入",
     btnEnabled: "已接入",
     toastSyncRepo: "已同步设计规范规则仓库（v1.4 最新）",
-    toastSyncBitable: "已从飞书多维表格同步最新 14 项硬规",
+    toastSyncBitable: () => `已从飞书多维表格同步最新 ${PILOT_RULES.length} 项硬规`,
     toastRuleToggle: (on) => on ? "已启用该规则组" : "已暂停该规则组",
     toastExtToggle: (on) => on ? "已开启该扩展能力" : "已关闭该扩展能力",
     toastOssToggle: (on) => on ? "已引入至二期舒适度候选库" : "已移除该社区 Skill",
@@ -1171,6 +1189,7 @@ const T = {
     condPassTag: (n) => `Tested Pass · ${n} Unverified`,
     testedRatio: (p, t) => `${p} / ${t} Tested Pass`,
     unvNotCounted: (n) => `${n} unverified · excluded`,
+    relatedRules: "Related rules",
     catUnverified: "Unverified",
     envJumpLabel: (u, e) => `${u} unverified · ${e} env limits · View`,
     envJumpCollapse: "Hide details",
@@ -1196,8 +1215,8 @@ const T = {
     share: "Share",
     pushFeishu: "Feishu",
     rescan: "Re-scan",
-    tipTag: "Demo Note",
-    tipBody: "\"Simulate Fix\" previews pass state. Click \"Undo\" or \"Reset\" anytime to restore blockers.",
+    tipTag: "Pilot Note",
+    tipBody: "Showing verified local run and retest data only; no fabricated history or alert logs.",
     resetDemo: "Reset",
     gotIt: "Got it",
     passedRatio: (p, t) => `${p} / ${t} Passed`,
@@ -1217,7 +1236,6 @@ const T = {
     actualLabel: "Live Actual",
     expectedLabel: "Spec Expected",
     fixLabel: "Fix",
-    btnSimFix: "Simulate Fix",
     btnFixed: "Fixed",
     btnUndo: "Undo",
     btnLocate: "Locate",
@@ -1234,12 +1252,12 @@ const T = {
     canvasPreviewNote: "Left is a page preview. Numbered pins only locate issues; copy, false-positive and exemption actions stay on the right.",
     inspTitle: "Findings",
     backToReport: "Back to Report",
-    kpiScanned: "Pages Scanned Today",
-    kpiScannedSub: "Synced 1:1 with table below",
+    kpiScanned: "Pages Scanned",
+    kpiScannedSub: "Synced 1:1 with verified runs",
     kpiBlocked: "Blocked Pages",
     kpiBlockedSub: "Gate opens when blockers = 0",
     kpiAvgPass: "Avg Rule Pass Rate",
-    kpiAvgPassSub: "11 / 14 / 16 hard rules by page type",
+    kpiAvgPassSub: () => sceneRuleCountText("hard rules by page type", ""),
     kpiLegacy: "Legacy Styles Logged",
     kpiLegacySub: "Tracked only, non-blocking",
     batchTableTitle: "All Audited Pages (click any row to inspect)",
@@ -1299,14 +1317,14 @@ const T = {
     feishuColPage: "Page",
     feishuColState: "Card State",
     repoTitle: "Rule Source for This Report",
-    repoTag: "Rules 1.1.0 · 6 Skills",
+    repoTag: () => RULES_VERSION ? `Rules ${RULES_VERSION} · ${REPO_SUB_SKILLS.length} Skills` : `${REPO_SUB_SKILLS.length} Skills`,
     repoDesc: "Rules, the skill list and page enablement on this page match the current source repository. Rules and templates are still maintained in the repo, not edited here.",
-    repoExpand: "View 6 skills",
+    repoExpand: () => `View ${REPO_SUB_SKILLS.length} skills`,
     repoCollapse: "Hide skill details",
     repoMeta1: "Rule repo: sunii0802/ebk-design-skills",
     repoMeta2: "Rule source: shared/rules-pilot-16.json",
-    repoMeta3: "Current: 90b3cd7 · Rules 1.1.0",
-    capLeftTitle: "16 Phase 1 hard rules used by this check",
+    repoMeta3: () => RULES_VERSION ? `Current: 90b3cd7 · Rules ${RULES_VERSION}` : "Current: 90b3cd7",
+    capLeftTitle: () => `${PILOT_RULES.length} Phase 1 hard rules used by this check`,
     capLeftSub: "Matches the current shared/rules-pilot-16.json",
     capRightTitle: "Page enablement",
     capRightSub: "Matches the current ebk-qa-source-guard",
@@ -1326,7 +1344,7 @@ const T = {
     btnEnable: "Connect",
     btnEnabled: "Connected",
     toastSyncRepo: "Skill Repository synced (v1.4 latest)",
-    toastSyncBitable: "Synced 14 hard rules from Feishu Bitable",
+    toastSyncBitable: () => `Synced ${PILOT_RULES.length} hard rules from Feishu Bitable`,
     toastRuleToggle: (on) => on ? "Rule group enabled" : "Rule group paused",
     toastExtToggle: (on) => on ? "Extension enabled" : "Extension disabled",
     toastOssToggle: (on) => on ? "Added to Phase 2 comfort candidates" : "Removed community skill",
@@ -1391,17 +1409,44 @@ const FEISHU_LOGS = Array.isArray(REPORT_DATA.FEISHU_LOGS) ? REPORT_DATA.FEISHU_
 const REPO_SUB_SKILLS = Array.isArray(REPORT_DATA.REPO_SUB_SKILLS) ? REPORT_DATA.REPO_SUB_SKILLS : [];
 const PILOT_RULES = Array.isArray(REPORT_DATA.PILOT_RULES) ? REPORT_DATA.PILOT_RULES : [];
 const SCENE_SCOPES = Array.isArray(REPORT_DATA.SCENE_SCOPES) ? REPORT_DATA.SCENE_SCOPES : [];
+const RULES_VERSION = typeof REPORT_DATA.RULES_VERSION === "string" ? REPORT_DATA.RULES_VERSION.trim() : "";
+const sceneRuleCounts = () => SCENE_SCOPES.map(item => {
+  const matched = String(item && item.code || "").match(/(\d+)\s*$/);
+  return matched ? matched[1] : "";
+}).filter(Boolean);
+const sceneRuleCountText = (prefix, suffix) => {
+  const counts = sceneRuleCounts();
+  const joined = counts.length ? counts.join(" / ") : String(PILOT_RULES.length);
+  return suffix ? `${prefix} ${joined} ${suffix}` : `${joined} ${prefix}`;
+};
+const pilotRuleDims = () => {
+  const dims = [];
+  const seen = new Set();
+  PILOT_RULES.forEach(rule => {
+    const dim = txt(rule && rule.dim);
+    if (!dim || seen.has(dim)) return;
+    seen.add(dim);
+    dims.push(dim);
+  });
+  return dims;
+};
 
 PAGES.forEach((page) => {
   if (!page || typeof page !== "object") return;
   page.findings = Array.isArray(page.findings) ? page.findings : [];
   page.unverified = Array.isArray(page.unverified) ? page.unverified : [];
   page.envLimits = Array.isArray(page.envLimits) ? page.envLimits : [];
+  if (page.screenshots != null && typeof page.screenshots !== "string" && !Array.isArray(page.screenshots) && typeof page.screenshots !== "object") {
+    page.screenshots = [];
+  }
   page.runEnv = page.runEnv && typeof page.runEnv === "object" ? page.runEnv : null;
   page.findings.forEach((f) => {
     if (!f || typeof f !== "object") return;
     f.before_screenshot = typeof f.before_screenshot === "string" ? f.before_screenshot : "";
     f.after_screenshot = typeof f.after_screenshot === "string" ? f.after_screenshot : "";
+    f.screenshot = typeof f.screenshot === "string" ? f.screenshot : "";
+    f.rule_ids = Array.isArray(f.rule_ids) ? f.rule_ids.filter(Boolean) : (typeof f.rule_ids === "string" && f.rule_ids ? [f.rule_ids] : []);
+    f.related_rules = Array.isArray(f.related_rules) ? f.related_rules.filter(Boolean) : (typeof f.related_rules === "string" && f.related_rules ? [f.related_rules] : []);
   });
 });
 
@@ -1456,11 +1501,40 @@ const openBlockers = (page) => pageFindings(page).filter(f => f && f.cat === "bl
 const openCountByCat = (page, cat) => pageFindings(page).filter(f => f && f.cat === cat && f.status === "open").length;
 const unverifiedCount = (page) => (page && Array.isArray(page.unverified) ? page.unverified : []).length;
 const envLimitCount = (page) => (page && Array.isArray(page.envLimits) ? page.envLimits : []).length;
-const findingRuleId = (f) => (f && (f.rule_id || f.code)) || "";
-const failedRuleCount = (page) => new Set(openBlockers(page).map(findingRuleId).filter(Boolean)).size;
+const normalizeRuleId = (id) => String(id || "").split(/\s*\/\s*/)[0].replace(/-partial$/i, "").trim();
+const primaryRule = (f) => {
+  if (!f) return "";
+  if (Array.isArray(f.rule_ids) && f.rule_ids.length) return normalizeRuleId(f.rule_ids[0]);
+  return normalizeRuleId(f.rule_id || f.code);
+};
+const findingStatRuleIds = (f) => {
+  if (!f) return [];
+  if (Array.isArray(f.rule_ids) && f.rule_ids.length) return f.rule_ids.map(normalizeRuleId).filter(Boolean);
+  const raw = String(f.rule_id || f.code || "");
+  const parts = raw.split(/\s*\/\s*/).map(normalizeRuleId).filter(Boolean);
+  return parts.length ? parts : (primaryRule(f) ? [primaryRule(f)] : []);
+};
+const relatedRuleText = (f) => (f && Array.isArray(f.related_rules) ? f.related_rules.map(normalizeRuleId).filter(Boolean) : []);
+const findingShot = (f) => (f && (f.after_screenshot || f.before_screenshot || f.screenshot)) || "";
+const findingRuleId = (f) => primaryRule(f);
+const failedRuleIds = (page) => {
+  const ids = new Set();
+  openBlockers(page).forEach(f => findingStatRuleIds(f).forEach(id => ids.add(id)));
+  return ids;
+};
+const failedRuleCount = (page) => failedRuleIds(page).size;
+const fullyUnverifiedCount = (page) => {
+  const failed = failedRuleIds(page);
+  const ids = new Set();
+  (page && Array.isArray(page.unverified) ? page.unverified : []).forEach(item => {
+    const id = normalizeRuleId(item && (item.rule_id || item.code));
+    if (id && !failed.has(id)) ids.add(id);
+  });
+  return ids.size;
+};
 const testedRuleCount = (page) => {
   const total = Number(page && page.totalRules);
-  if (Number.isFinite(total) && total > 0) return Math.max(0, total - unverifiedCount(page));
+  if (Number.isFinite(total) && total > 0) return Math.max(0, total - fullyUnverifiedCount(page));
   if (page && typeof page.testedRules === "number" && Number.isFinite(page.testedRules)) return Math.max(0, page.testedRules);
   return 0;
 };
@@ -1550,6 +1624,8 @@ function render() {
   document.getElementById("brandName").textContent = t("brand");
   document.getElementById("brandSub").textContent = t("brandSub");
   document.getElementById("footStatus").textContent = t("footStatus");
+  const rulesVersionFoot = document.getElementById("rulesVersionFoot");
+  if (rulesVersionFoot) rulesVersionFoot.textContent = RULES_VERSION ? `rules ${RULES_VERSION}` : "";
 
   renderSidebar();
   renderTopbar();
@@ -1566,6 +1642,7 @@ function render() {
   const stageAfter = document.querySelector(".canvas-stage");
   if (stageAfter) stageAfter.scrollTop = prevStageScroll;
   if (state.nav === "audit" && state.viewMode === "canvas") {
+    layoutCanvasShotMarks();
     scrollSelectedFindingIntoView();
     scrollSelectedPinIntoView();
   }
@@ -1678,13 +1755,14 @@ function renderReportView() {
   const leg = openCountByCat(page, "legacy");
   const totalOpen = blk + cmf + leg;
   const unv = unverifiedCount(page);
+  const unvExcluded = fullyUnverifiedCount(page);
   const envCnt = envLimitCount(page);
   const testedRules = testedRuleCount(page);
   const rate = passRate(page);
   const passedRules = passedRuleCount(page);
   const dash = 175.9; // 2 * pi * 28
   const offset = dash * (1 - rate / 100);
-  const ringColor = blk > 0 ? "#DC2626" : (unv > 0 ? "#D97706" : "#16A34A");
+  const ringColor = blk > 0 ? "#DC2626" : (rate < 100 ? "#D97706" : "#16A34A");
 
   const vps = [800, 1280, 1440, 1680, 1920];
   const openVpBlockers = openBlockers(page);
@@ -1692,7 +1770,6 @@ function renderReportView() {
   const vpPassCnt = vpPassMap.filter(Boolean).length;
 
   const filtered = pageFindings(page).filter(f => f && (state.filterCat === "all" || f.cat === state.filterCat));
-  const hasAnyResolved = PAGES.some(p => pageFindings(p).some(f => f && f.status !== "open"));
 
   const bW = totalOpen ? (blk / totalOpen) * 100 : 0;
   const cW = totalOpen ? (cmf / totalOpen) * 100 : 0;
@@ -1705,16 +1782,9 @@ function renderReportView() {
           <span class="tip-strip-tag">${t("tipTag")}</span>
           <span>${t("tipBody")}</span>
         </div>
-        <div style="display:flex;gap:6px;flex-shrink:0;">
-          ${hasAnyResolved ? `<button class="btn btn-sm btn-accent" onclick="resetAllDemo()">${t("resetDemo")}</button>` : ''}
-          <button class="btn btn-sm" onclick="dismissTip()">${t("gotIt")}</button>
-        </div>
+        <button class="btn btn-sm" onclick="dismissTip()">${t("gotIt")}</button>
       </div>
-    ` : (hasAnyResolved ? `
-      <div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
-        <button class="btn btn-sm btn-accent" onclick="resetAllDemo()">↺ ${t("resetDemo")}</button>
-      </div>
-    ` : '')}
+    ` : ''}
 
     ${page.runEnv ? `
       <div class="env-strip">
@@ -1743,7 +1813,7 @@ function renderReportView() {
         <div>
           <div class="summary-title">${unv > 0 ? t("testedRatio", passedRules, testedRules) : t("passedRatio", passedRules, page.totalRules)}</div>
           <div class="summary-sub">${t("ruleSetPrefix")}${txt(page.template)}</div>
-          ${unv > 0 ? `<button type="button" class="summary-unv-note" onclick="openEnvDrawerAndScroll()"><span class="env-dot-gray"></span>${t("unvNotCounted", unv)}</button>` : ''}
+          ${unvExcluded > 0 ? `<button type="button" class="summary-unv-note" onclick="openEnvDrawerAndScroll()"><span class="env-dot-gray"></span>${t("unvNotCounted", unvExcluded)}</button>` : ''}
         </div>
       </div>
 
@@ -1819,7 +1889,7 @@ function renderWireframeThumb(f) {
   if (th === "modal-header") {
     return `
       <div class="wire-box ${boxCls}">
-        <span class="wire-tag">${f.code}</span>
+        <span class="wire-tag">${primaryRule(f)}</span>
         <div class="wf-modal">
           <div class="wf-modal-h ${ok ? '' : 'err'}">
             <span style="width:48px;height:5px;background:#9CA3AF;border-radius:2px;"></span>
@@ -1836,7 +1906,7 @@ function renderWireframeThumb(f) {
   if (th === "table-action" || th === "table-i18n" || th === "table-num") {
     return `
       <div class="wire-box ${boxCls}">
-        <span class="wire-tag">${f.code}</span>
+        <span class="wire-tag">${primaryRule(f)}</span>
         <table class="wf-tbl">
           <thead><tr><th>ID</th><th>${th === 'table-num' ? 'Amount' : 'Item'}</th><th>${th === 'table-action' ? 'Action' : 'Note'}</th></tr></thead>
           <tbody>
@@ -1853,7 +1923,7 @@ function renderWireframeThumb(f) {
   if (th === "swatch") {
     return `
       <div class="wire-box ${boxCls}">
-        <span class="wire-tag">${f.code}</span>
+        <span class="wire-tag">${primaryRule(f)}</span>
         <div class="wf-swatch">
           <div class="wf-chip" style="${ok ? 'border-color:var(--green);border-style:solid;' : ''}"></div>
           <div class="wf-lines">
@@ -1866,7 +1936,7 @@ function renderWireframeThumb(f) {
   // Banner variants
   return `
     <div class="wire-box ${boxCls}">
-      <span class="wire-tag">${f.code}</span>
+      <span class="wire-tag">${primaryRule(f)}</span>
       <div class="wf-banner">
         <div class="wf-lines">
           <div class="wf-l dark"></div>
@@ -1884,7 +1954,9 @@ function renderWireframeThumb(f) {
 function renderFindingCard(f, isFirst) {
   if (!f) return "";
   const resolved = f.status !== "open";
-  const snap = f.after_screenshot || f.before_screenshot || "";
+  const snap = findingShot(f);
+  const tagCls = resolved ? "ok" : f.cat === "comfort" ? "indigo" : f.cat === "legacy" ? "amber" : "";
+  const related = relatedRuleText(f);
   const catTag = f.cat === "blocker"
     ? `<span class="status-tag red">${t("catBlockerSingle")}</span>`
     : f.cat === "comfort"
@@ -1895,7 +1967,7 @@ function renderFindingCard(f, isFirst) {
     <div class="finding-card ${resolved ? 'resolved' : ''}" ${isFirst ? 'id="tourTargetCard"' : ''}>
       <div class="finding-preview">
         <div class="finding-snap">
-          ${snap ? `<img src="${snap}" alt="">` : renderWireframeThumb(f)}
+          ${snap ? `<img src="${snap}" alt=""><span class="wire-tag snap-tag ${tagCls}">${primaryRule(f)}</span>` : renderWireframeThumb(f)}
         </div>
         <div class="wire-foot">
           <span>${t("wireframeSnap")}</span>
@@ -1906,7 +1978,7 @@ function renderFindingCard(f, isFirst) {
       <div class="finding-body">
         <div class="finding-top">
           <div>
-            <div class="finding-meta">${f.code} · ${t("weight")} ${f.weight}</div>
+            <div class="finding-meta">${primaryRule(f)}${f.weight != null && f.weight !== "" ? ` · ${t("weight")} ${f.weight}` : ""}${related.length ? ` · ${t("relatedRules")} ${related.join(" · ")}` : ""}</div>
             <div class="finding-title">${txt(f.title)}</div>
           </div>
           ${resolved
@@ -1933,10 +2005,7 @@ function renderFindingCard(f, isFirst) {
         <div class="finding-foot">
           <span class="code-loc" title="${String(f.file || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;")}" onclick="copyFindingPath('${f.id}')">${f.file || ""}</span>
           <div class="finding-actions">
-            ${!resolved
-              ? `<button class="btn btn-sm btn-green" onclick="simulateFix('${f.id}')">✓ ${t("btnSimFix")}</button>`
-              : `<button class="btn btn-sm" onclick="undoFinding('${f.id}')">↺ ${t("btnUndo")}</button>`
-            }
+            ${(f.status === "fp" || f.status === "exempt") ? `<button class="btn btn-sm" onclick="undoFinding('${f.id}')">↺ ${t("btnUndo")}</button>` : ''}
             <button class="btn btn-sm" onclick="locateInCanvas('${f.id}')">${t("btnLocate")}</button>
             <button class="btn btn-sm" onclick="copyFix('${f.id}')">${t("btnCopy")}</button>
             ${!resolved ? `
@@ -1959,6 +2028,13 @@ function renderCanvasView() {
 
   const vps = [800, 1280, 1440, 1680, 1920];
   const widthMap = { 800: "430px", 1280: "560px", 1440: "680px", 1680: "790px", 1920: "100%" };
+  const isShotCanvas = pageHasShotCanvas(page);
+  const rawLocale = String(page.locale || "zh-CN");
+  const capturedLocaleKey = rawLocale.toLowerCase().startsWith("en") ? "en" : rawLocale.toLowerCase().startsWith("ja") ? "ja" : "zh";
+  const activeLocaleKey = isShotCanvas ? capturedLocaleKey : state.pageLocale;
+  const addrLabel = page.route || page.url || `app.example.com/${page.id}`;
+  const addrLocale = isShotCanvas ? rawLocale : state.pageLocale.toUpperCase();
+  const untestedTip = state.lang === "zh" ? `本轮仅采集 ${rawLocale}，该语言未实测` : `Only ${rawLocale} was captured in this run`;
 
   return `
     <div class="canvas-toolbar">
@@ -1971,7 +2047,10 @@ function renderCanvasView() {
       <div class="canvas-toolbar-group">
         <span class="canvas-label">${t("pageLangLabel")}</span>
         <div class="seg">
-          ${[['zh','中文'],['en','EN'],['ja','JA']].map(([k,l]) => `<button class="${state.pageLocale === k ? 'active' : ''}" onclick="setPageLocale('${k}')">${l}</button>`).join('')}
+          ${[['zh','中文'],['en','EN'],['ja','JA']].map(([k,l]) => {
+            const disabled = isShotCanvas && k !== capturedLocaleKey;
+            return `<button class="${activeLocaleKey === k ? 'active' : ''}" ${disabled ? `disabled title="${untestedTip}" style="opacity:0.45;cursor:not-allowed;"` : `onclick="setPageLocale('${k}')"`}>${l}</button>`;
+          }).join('')}
         </div>
         <button class="btn btn-sm" onclick="setViewMode('report')">${t("backToReport")}</button>
       </div>
@@ -1979,15 +2058,15 @@ function renderCanvasView() {
 
     <div class="canvas-split">
       <div class="canvas-stage">
-        <div class="canvas-preview-note">${t("canvasPreviewNote")}</div>
+        <div class="canvas-preview-note">${t("canvasPreviewNote")}${isShotCanvas ? ` (${state.lang === "zh" ? `仅采集 ${rawLocale}` : `${rawLocale} only`})` : ''}</div>
         <div class="viewport-frame" style="max-width:${widthMap[state.vp]};">
           <div class="vp-chrome">
             <div class="vp-dots"><span></span><span></span><span></span></div>
-            <span>app.example.com/${page.id} · ${state.vp}px · ${state.pageLocale.toUpperCase()}</span>
+            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${addrLabel} · ${state.vp}px · ${addrLocale}</span>
             <span></span>
           </div>
-          <div class="vp-body">
-            ${renderCanvasWireframe(page)}
+          <div class="vp-body ${isShotCanvas ? "shot-mode" : ""}">
+            ${renderCanvasStage(page)}
           </div>
         </div>
       </div>
@@ -2022,7 +2101,7 @@ function renderCanvasView() {
         <div class="inspector-detail">
           ${sel ? `
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <span style="font-family:var(--mono);font-size:11px;color:var(--text-muted);">${sel.code} · ${sel.vp}</span>
+              <span style="font-family:var(--mono);font-size:11px;color:var(--text-muted);">${primaryRule(sel)}${sel.vp ? ` · ${sel.vp}` : ""}${relatedRuleText(sel).length ? ` · ${t("relatedRules")} ${relatedRuleText(sel).join(" · ")}` : ""}</span>
               <span class="status-tag ${sel.status !== 'open' ? 'green' : sel.cat === 'blocker' ? 'red' : sel.cat === 'comfort' ? 'indigo' : 'amber'}">
                 ${sel.status !== 'open' ? t("btnFixed") : sel.cat === 'blocker' ? t("catBlockerSingle") : sel.cat === 'comfort' ? t("catComfort") : t("catLegacy")}
               </span>
@@ -2044,9 +2123,9 @@ function renderCanvasView() {
         </div>
         ${sel ? `
           <div class="inspector-foot">
-            ${sel.status === 'open'
-              ? `<button class="btn btn-sm btn-green" onclick="simulateFix('${sel.id}')">✓ ${t("btnSimFix")}</button>`
-              : `<button class="btn btn-sm" onclick="undoFinding('${sel.id}')">↺ ${t("btnUndo")}</button>`
+            ${(sel.status === 'fp' || sel.status === 'exempt')
+              ? `<button class="btn btn-sm" onclick="undoFinding('${sel.id}')">↺ ${t("btnUndo")}</button>`
+              : ''
             }
             <button class="btn btn-sm" onclick="copyFix('${sel.id}')">${t("btnCopy")}</button>
             ${sel.status === 'open' ? `
@@ -2060,6 +2139,166 @@ function renderCanvasView() {
   `;
 }
 
+function pickVpValue(map, vp) {
+  if (!map || typeof map !== "object" || Array.isArray(map)) return null;
+  return map[vp] || map[`${vp}px`] || map[String(vp)] || null;
+}
+function parseRectBox(raw) {
+  if (!raw) return null;
+  let x, y, w, h;
+  if (Array.isArray(raw) && raw.length >= 4 && raw.slice(0, 4).every(v => typeof v !== "object")) {
+    [x, y, w, h] = raw.map(Number);
+  } else if (typeof raw === "object") {
+    if (raw.x2 != null && raw.y2 != null) {
+      x = Number(raw.x1 != null ? raw.x1 : raw.x);
+      y = Number(raw.y1 != null ? raw.y1 : raw.y);
+      w = Number(raw.x2) - x;
+      h = Number(raw.y2) - y;
+    } else {
+      x = Number(raw.x != null ? raw.x : raw.left);
+      y = Number(raw.y != null ? raw.y : raw.top);
+      w = Number(raw.w != null ? raw.w : raw.width);
+      h = Number(raw.h != null ? raw.h : raw.height);
+    }
+  }
+  if (![x, y, w, h].every(n => Number.isFinite(n))) return null;
+  const max = Math.max(Math.abs(x), Math.abs(y), Math.abs(w), Math.abs(h), Math.abs(x + w), Math.abs(y + h));
+  if (max > 100) return { x, y, w, h, unit: "px" };
+  const scale = max <= 1 ? 100 : 1;
+  return { x: x * scale, y: y * scale, w: w * scale, h: h * scale, unit: "%" };
+}
+function findingRects(f, vp = state.vp) {
+  if (!f) return [];
+  const raw = pickVpValue(f.rects, vp) || pickVpValue(f.coords, vp) || pickVpValue(f.bboxes, vp) || pickVpValue(f.boxes, vp)
+    || f.rect || f.bbox || f.box || f.coords || f.highlight;
+  if (!raw) return [];
+  if (Array.isArray(raw) && raw.length && typeof raw[0] === "object") {
+    return raw.map(parseRectBox).filter(Boolean);
+  }
+  if (typeof raw === "object" && !Array.isArray(raw)) {
+    const vpRaw = pickVpValue(raw, vp);
+    if (vpRaw) return findingRects({ rects: { [vp]: vpRaw } }, vp);
+  }
+  const single = parseRectBox(raw);
+  return single ? [single] : [];
+}
+function findingRect(f, vp = state.vp) {
+  return findingRects(f, vp)[0] || null;
+}
+function shotFromMap(shots, vp) {
+  if (!shots) return "";
+  if (typeof shots === "string") return shots;
+  if (Array.isArray(shots)) {
+    const hit = shots.find(item => {
+      if (!item) return false;
+      const n = Number(String(item.vp || item.viewport || "").replace(/[^\d]/g, ""));
+      return !n || n === vp;
+    });
+    return hit ? (hit.src || hit.url || hit.path || hit.screenshot || "") : "";
+  }
+  if (typeof shots === "object") return shots[vp] || shots[`${vp}px`] || shots[String(vp)] || "";
+  return "";
+}
+function pageCanvasShot(page, vp) {
+  return shotFromMap(page && page.screenshots, vp) || (page && (page.screenshot || page.canvasScreenshot)) || "";
+}
+function pageHasAnyShot(page) {
+  const findings = pageFindings(page);
+  return [800, 1280, 1440, 1680, 1920].some(vp => !!pageCanvasShot(page, vp))
+    || !!(page && (page.screenshot || page.canvasScreenshot))
+    || findings.some(f => findingShot(f));
+}
+function pageHasShotCanvas(page) {
+  return pageHasAnyShot(page);
+}
+function rectStyle(rect) {
+  if (!rect) return "";
+  if (rect.unit === "px") {
+    return `left:${rect.x}px;top:${rect.y}px;width:${rect.w}px;height:${rect.h}px;`;
+  }
+  return `left:${rect.x}%;top:${rect.y}%;width:${rect.w}%;height:${rect.h}%;`;
+}
+function pinStyleForRect(rect) {
+  if (!rect) return "";
+  if (rect.unit === "px") {
+    return `top:calc(${rect.y}px - 11px);right:auto;left:calc(${rect.x + rect.w}px - 11px);`;
+  }
+  return `top:calc(${rect.y}% - 11px);right:auto;left:calc(${rect.x + rect.w}% - 11px);`;
+}
+function renderCanvasShot(page) {
+  const findings = pageFindings(page);
+  const src = pageCanvasShot(page, state.vp)
+    || [1440, 1280, 1680, 1920, 800].map(vp => pageCanvasShot(page, vp)).find(Boolean)
+    || findings.map(findingShot).find(Boolean)
+    || "";
+  if (!src) return "";
+  const selected = findings.find(f => f && f.id === state.selectedFindingId) || findings[0];
+  if (!selected || !viewportHits(selected.vp, state.vp)) {
+    return `<div class="canvas-shot"><img src="${src}" alt=""></div>`;
+  }
+  const selectedIndex = findings.findIndex(f => f && f.id === selected.id);
+  const rects = findingRects(selected, state.vp);
+  if (!rects.length) {
+    return `<div class="canvas-shot"><img src="${src}" alt=""></div>`;
+  }
+  const open = selected.status === "open";
+  const colorCls = !open ? "fixed" : selected.cat === "comfort" ? "indigo" : selected.cat === "legacy" ? "amber" : "";
+  const marks = rects.map((rect, rIdx) => {
+    const pxAttr = rect.unit === "px" ? ` data-px-rect="${rect.x},${rect.y},${rect.w},${rect.h}"` : "";
+    const boxHtml = `<div class="canvas-shot-mark"${pxAttr} style="${rectStyle(rect)}"></div>`;
+    const pinHtml = rIdx === 0
+      ? `<button class="pin-btn ${colorCls} active"${pxAttr} style="${pinStyleForRect(rect)}" onclick="selectFinding('${selected.id}')">${open ? selectedIndex + 1 : "✓"}</button>`
+      : "";
+    return boxHtml + pinHtml;
+  }).join("");
+  return `<div class="canvas-shot"><img src="${src}" alt="">${marks}</div>`;
+}
+function layoutCanvasShotMarks() {
+  const shot = document.querySelector(".canvas-shot");
+  const img = shot && shot.querySelector("img");
+  if (!shot || !img) return;
+  const apply = () => {
+    const nw = img.naturalWidth || 0;
+    const nh = img.naturalHeight || 0;
+    if (!nw || !nh) return;
+    shot.querySelectorAll("[data-px-rect]").forEach(el => {
+      const [x, y, w, h] = String(el.getAttribute("data-px-rect") || "").split(",").map(Number);
+      if (![x, y, w, h].every(n => Number.isFinite(n))) return;
+      if (el.classList.contains("canvas-shot-mark")) {
+        el.style.left = `${(x / nw) * 100}%`;
+        el.style.top = `${(y / nh) * 100}%`;
+        el.style.width = `${(w / nw) * 100}%`;
+        el.style.height = `${(h / nh) * 100}%`;
+      } else {
+        const rightSide = (x + w / 2) > nw / 2;
+        let pinX;
+        if (rightSide) {
+          pinX = (x + w + 32 <= nw) ? (x + w + 6) : Math.max(4, x - 30);
+        } else {
+          pinX = (x >= 32) ? (x - 30) : Math.min(nw - 28, x + w + 6);
+        }
+        const pinY = Math.max(4, y);
+        el.style.top = `${(pinY / nh) * 100}%`;
+        el.style.left = `${(pinX / nw) * 100}%`;
+        el.style.right = "auto";
+      }
+    });
+  };
+  if (img.complete) apply();
+  else img.addEventListener("load", apply, { once: true });
+}
+function renderCanvasStage(page) {
+  return pageHasShotCanvas(page) ? renderCanvasShot(page) : renderCanvasWireframe(page);
+}
+function syncFindingViewport(id) {
+  if (!pageHasShotCanvas(getPage())) return;
+  const f = pageFindings(getPage()).find(x => x && x.id === id);
+  const raw = String(f && f.vp || "");
+  if (/[–—-]/.test(raw) || !raw) return;
+  const m = raw.match(/^(\d+)/);
+  const n = m ? Number(m[1]) : NaN;
+  if ([800, 1280, 1440, 1680, 1920].includes(n)) state.vp = n;
+}
 function renderPin(f, num, pos = "tr") {
   if (!f) return "";
   const open = f.status === "open";
@@ -2071,8 +2310,8 @@ function renderPin(f, num, pos = "tr") {
       ? "top:auto;bottom:-11px;right:auto;left:-11px;"
       : "";
   return `
-    ${pos === "tr" ? `<div class="pin-ring ${isSel ? 'active' : ''} ${!open ? 'fixed' : ''}"></div>` : (isSel ? `<div class="pin-ring active ${!open ? 'fixed' : ''}"></div>` : '')}
-    <button class="pin-btn ${colorCls} ${isSel ? 'active' : ''}" style="${posStyle}" onclick="selectFinding('${f.id}')">${open ? num : '✓'}</button>
+    ${isSel ? `<div class="pin-ring active"></div>` : ""}
+    <button class="pin-btn ${colorCls} ${isSel ? "active" : ""}" style="${posStyle}" onclick="selectFinding('${f.id}')">${open ? num : "✓"}</button>
   `;
 }
 
@@ -2351,63 +2590,47 @@ function renderBatchView() {
 
 // ===================== 4. TRENDS VIEW (#3 BALANCED FIRST SCREEN) =====================
 function renderTrendsView() {
-  const modules = [
-    { name: { zh: "房态与房价", en: "Inventory & Rates" }, pct: 96, blk: 0 },
-    { name: { zh: "门店基础", en: "Property Info" }, pct: 94, blk: 0 },
-    { name: { zh: "订单处理", en: "Orders" }, pct: 92, blk: 0 },
-    { name: { zh: "营销宣传", en: "Marketing" }, pct: 88, blk: PAGES[0] ? openBlockers(PAGES[0]).length : 0 },
-    { name: { zh: "结算与对账", en: "Settlement" }, pct: 85, blk: PAGES[2] ? openBlockers(PAGES[2]).length : 0 }
-  ];
+  const modules = PAGES.map(page => ({
+    name: page.module || page.name,
+    pct: passRate(page),
+    blk: openBlockers(page).length
+  }));
+  const totalFindings = PAGES.reduce((sum, page) => sum + pageFindings(page).length, 0);
+  const totalLegacy = PAGES.reduce((sum, page) => sum + openCountByCat(page, "legacy"), 0);
+  const totalFixed = PAGES.reduce((sum, page) => sum + pageFindings(page).filter(f => f && f.status === "fixed").length, 0);
+  const legacyShare = totalFindings ? Math.round((totalLegacy / totalFindings) * 100) : 0;
+  const pending = state.lang === "zh" ? "待复核" : "Pending";
+  const noData = state.lang === "zh" ? "暂无数据" : "No data";
+  const notEnabled = state.lang === "zh" ? "一期未启用" : "Not enabled";
   return `<div class="container">
     <div class="kpi-grid">
-      <div class="card kpi-card"><div class="kpi-label">${t("kpiFpRate")}</div><div class="kpi-val">3.2%</div><div class="kpi-sub green">${t("kpiFpSub")}</div></div>
-      <div class="card kpi-card"><div class="kpi-label">${t("kpiFirstFix")}</div><div class="kpi-val">84%</div><div class="kpi-sub green">${t("kpiFirstFixSub")}</div></div>
-      <div class="card kpi-card"><div class="kpi-label">${t("kpiLegacyShare")}</div><div class="kpi-val">28%</div><div class="kpi-sub green">${t("kpiLegacyShareSub")}</div></div>
-      <div class="card kpi-card"><div class="kpi-label">${t("kpiComfortAdopt")}</div><div class="kpi-val">72%</div><div class="kpi-sub">${t("kpiComfortAdoptSub")}</div></div>
+      <div class="card kpi-card"><div class="kpi-label">${t("kpiFpRate")}</div><div class="kpi-val">${pending}</div><div class="kpi-sub">${state.lang === "zh" ? "完成人工复核后计算" : "Available after human review"}</div></div>
+      <div class="card kpi-card"><div class="kpi-label">${t("kpiFirstFix")}</div><div class="kpi-val ${totalFixed > 0 ? '' : ''}">${totalFixed > 0 ? '100%' : noData}</div><div class="kpi-sub ${totalFixed > 0 ? 'green' : ''}">${totalFixed > 0 ? (state.lang === "zh" ? `已修复 ${totalFixed} 项并复测通过` : `${totalFixed} fixed and retest passed`) : (state.lang === "zh" ? "尚未执行修复与复测" : "No fix and re-check has been run")}</div></div>
+      <div class="card kpi-card"><div class="kpi-label">${t("kpiLegacyShare")}</div><div class="kpi-val">${legacyShare}%</div><div class="kpi-sub amber">${state.lang === "zh" ? `本轮 ${totalLegacy} / ${totalFindings} 条记录，仅作分布展示` : `${totalLegacy} of ${totalFindings} findings in this run`}</div></div>
+      <div class="card kpi-card"><div class="kpi-label">${t("kpiComfortAdopt")}</div><div class="kpi-val">${notEnabled}</div><div class="kpi-sub">${state.lang === "zh" ? "二期开启后再统计采纳率" : "Available in phase 2"}</div></div>
     </div>
 
     <div class="trends-grid">
       <div class="card panel">
         <div class="panel-head">
-          <span class="panel-title">${t("trendChartTitle")}</span>
-          <span class="status-tag green">${t("trendBadge")}</span>
+          <span class="panel-title">${state.lang === "zh" ? "误报率趋势" : "False-positive trend"}</span>
+          <span class="status-tag amber">${state.lang === "zh" ? "样本不足" : "Insufficient data"}</span>
         </div>
-        <div style="flex:1;display:flex;align-items:center;">
-          <svg viewBox="0 0 500 220" style="width:100%;height:auto;display:block;">
-            <defs>
-              <linearGradient id="fpGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#111827" stop-opacity="0.09"/>
-                <stop offset="100%" stop-color="#111827" stop-opacity="0"/>
-              </linearGradient>
-            </defs>
-            <!-- Subtle Grid -->
-            <line x1="36" y1="30" x2="476" y2="30" stroke="#F3F4F6" stroke-width="1"/>
-            <text x="28" y="34" text-anchor="end" fill="#9CA3AF" font-size="10">10%</text>
-            <line x1="36" y1="115" x2="476" y2="115" stroke="#DC2626" stroke-dasharray="4 4" stroke-width="1"/>
-            <text x="28" y="119" text-anchor="end" fill="#DC2626" font-size="10">5%</text>
-            <text x="472" y="108" text-anchor="end" fill="#DC2626" font-size="11" font-weight="500">${t("redLine")}</text>
-            <line x1="36" y1="190" x2="476" y2="190" stroke="#E5E7EB" stroke-width="1"/>
-            <text x="28" y="194" text-anchor="end" fill="#9CA3AF" font-size="10">0%</text>
-            <!-- Area & Line -->
-            <polygon fill="url(#fpGrad)" points="56,46 138,76 220,102 302,121 384,136 462,146 462,190 56,190"/>
-            <polyline fill="none" stroke="#111827" stroke-width="2" points="56,46 138,76 220,102 302,121 384,136 462,146"/>
-            ${[[56,46,'9.1%','W1'],[138,76,'7.3%','W2'],[220,102,'5.8%','W3'],[302,121,'4.7%','W4'],[384,136,'3.8%','W5'],[462,146,'3.2%','W6']].map(([x,y,v,w]) => `
-              <circle cx="${x}" cy="${y}" r="4" fill="#FFFFFF" stroke="#111827" stroke-width="2"/>
-              <text x="${x}" y="${y - 11}" text-anchor="middle" fill="#111827" font-size="11" font-weight="600">${v}</text>
-              <text x="${x}" y="208" text-anchor="middle" fill="#6B7280" font-size="11">${w}</text>
-            `).join('')}
-          </svg>
+        <div style="flex:1;display:flex;align-items:center;justify-content:center;min-height:220px;padding:32px;text-align:center;color:var(--text-secondary);line-height:1.8;">
+          <div>
+            <strong style="display:block;margin-bottom:8px;color:var(--text);font-size:16px;">${state.lang === "zh" ? `当前仅完成 ${PAGES.length} 个页面试跑` : `Only ${PAGES.length} audited page(s) so far`}</strong>
+            <span>${state.lang === "zh" ? "积累更多巡检轮次并完成人工复核后，才会生成误报率趋势。当前不展示虚构历史数据。" : "Trend curves appear after multiple runs and human review. No fabricated history is shown."}</span>
+          </div>
         </div>
         <div class="panel-foot">
-          <span>${t("trendFootLeft")}</span>
-          <strong style="color:var(--green);font-weight:500;">${t("trendFootRight")}</strong>
+          <span>${state.lang === "zh" ? `当前范围：${PAGES.map(p => txt(p.name)).join("、") || "—"}` : `Scope: ${PAGES.map(p => txt(p.name)).join(", ") || "—"}`}</span>
         </div>
       </div>
 
       <div class="card panel">
         <div class="panel-head">
           <span class="panel-title">${t("modPassTitle")}</span>
-          <span style="font-size:12px;color:var(--text-muted);">${t("modPassSub")}</span>
+          <span style="font-size:12px;color:var(--text-muted);">${state.lang === "zh" ? "仅本轮真实页面" : "Verified pages only"}</span>
         </div>
         <div class="mod-list">
           ${modules.map(m => `
@@ -2422,8 +2645,7 @@ function renderTrendsView() {
           `).join('')}
         </div>
         <div class="panel-foot">
-          <span>${t("modFootLeft")}</span>
-          <span style="color:var(--text-secondary);">${t("modFootRight")}</span>
+          <span>${state.lang === "zh" ? "通过率按已测规则通过数计算" : "Pass rate = passed / tested rules"}</span>
         </div>
       </div>
     </div>
@@ -2432,56 +2654,50 @@ function renderTrendsView() {
 
 // ===================== 5. FEISHU ALERTS =====================
 function renderFeishuView() {
-  const banner = getPage("banner");
-  const room = getPage("room");
-  const bannerHard = openBlockers(banner).length;
-  const bannerLegacy = openCountByCat(banner, "legacy");
-  const bannerComfort = openCountByCat(banner, "comfort");
-  const roomHard = openBlockers(room).length;
-  const roomLegacy = openCountByCat(room, "legacy");
-  const roomComfort = openCountByCat(room, "comfort");
+  const page = getPage();
+  const hard = openBlockers(page).length;
+  const legacy = openCountByCat(page, "legacy");
+  const comfort = openCountByCat(page, "comfort");
+  const isBlocked = hard > 0;
+  const notConnected = state.lang === "zh" ? "飞书通知尚未接入" : "Feishu notifications are not connected";
   return `<div class="container">
     <div class="tip-strip" style="margin-bottom:14px;">
-      <span>${t("feishuDesc")}</span>
+      <span>${state.lang === "zh" ? "当前为本地试跑，未接入飞书通知。本页仅展示当前报告的卡片预览，不会向研发或需求群发送消息。" : "This local pilot is not connected to Feishu. The card below is a preview only; no message will be sent."}</span>
     </div>
 
     <div class="feishu-grid">
       <div class="feishu-msg">
-        <div class="feishu-msg-head red">
-          <span>${t("feishuRedHead")}</span>
-          <span style="font-size:11px;font-weight:500;">${t("feishuAppBot")}</span>
+        <div class="feishu-msg-head ${isBlocked ? 'red' : 'green'}">
+          <span>${isBlocked ? (state.lang === "zh" ? "阻断态卡片预览 · 未发送" : "Blocked preview · Not sent") : (state.lang === "zh" ? "通过态卡片预览 · 未发送" : "Passed preview · Not sent")}</span>
+          <span style="font-size:11px;font-weight:500;">DesignGate</span>
         </div>
         <div class="feishu-msg-body">
-          <div class="feishu-page-title">${txt(banner.name)}</div>
-          <p class="feishu-note">${t("feishuRedNote")}</p>
+          <div class="feishu-page-title">${txt(page.name)}</div>
+          <p class="feishu-note">${isBlocked
+            ? (state.lang === "zh" ? "检测到待修复硬伤，以下为通知卡片预览，尚未实际发送。" : "Blockers detected. Preview only; not delivered.")
+            : (state.lang === "zh" ? "硬伤已清零（已测规则 100% 通过），以下为通知卡片预览，尚未实际发送。" : "Blockers cleared (100% tested rules passed). Preview only; not delivered.")
+          }</p>
           <div class="feishu-metrics">
-            <div class="feishu-metric"><span>${t("feishuHard")}</span><strong class="num" style="color:var(--red);">${bannerHard}</strong></div>
-            <div class="feishu-metric"><span>${t("feishuLegacy")}</span><strong class="num">${bannerLegacy}</strong></div>
-            <div class="feishu-metric"><span>${t("feishuComfort")}</span><strong class="num">${bannerComfort}</strong></div>
+            <div class="feishu-metric"><span>${t("feishuHard")}</span><strong class="num" style="color:${isBlocked ? 'var(--red)' : 'var(--green)'};">${hard}</strong></div>
+            <div class="feishu-metric"><span>${t("feishuLegacy")}</span><strong class="num">${legacy}</strong></div>
+            <div class="feishu-metric"><span>${t("feishuComfort")}</span><strong class="num">${comfort}</strong></div>
           </div>
           <div class="feishu-actions">
-            <button class="btn btn-primary btn-sm" onclick="openPageFromBatch('banner')">${t("feishuBtnFix")}</button>
-            <button class="btn btn-sm" onclick="showToast('${t("toastPushed")}')">${t("feishuBtnTicket")}</button>
+            <button class="btn btn-primary btn-sm" onclick="openPageFromBatch('${page.id}')">${t("feishuBtnReport")}</button>
           </div>
         </div>
       </div>
 
       <div class="feishu-msg">
-        <div class="feishu-msg-head green">
-          <span>${t("feishuGreenHead")}</span>
-          <span style="font-size:11px;font-weight:500;">${t("feishuAppBot")}</span>
+        <div class="feishu-msg-head" style="background:#F3F4F6;color:var(--text-secondary);">
+          <span>${state.lang === "zh" ? "接入状态" : "Integration status"}</span>
+          <span style="font-size:11px;font-weight:500;">${state.lang === "zh" ? "本地试跑" : "Local pilot"}</span>
         </div>
         <div class="feishu-msg-body">
-          <div class="feishu-page-title">${txt(room.name)}</div>
-          <p class="feishu-note">${t("feishuGreenNote")}</p>
-          <div class="feishu-metrics">
-            <div class="feishu-metric"><span>${t("feishuHard")}</span><strong class="num" style="color:var(--green);">${roomHard}</strong></div>
-            <div class="feishu-metric"><span>${t("feishuLegacy")}</span><strong class="num">${roomLegacy}</strong></div>
-            <div class="feishu-metric"><span>${t("feishuComfort")}</span><strong class="num">${roomComfort}</strong></div>
-          </div>
+          <div style="font-size:18px;font-weight:650;color:var(--text);margin-bottom:8px;">${notConnected}</div>
+          <div style="color:var(--text-secondary);line-height:1.7;">${state.lang === "zh" ? "目前没有真实推送记录，也不会展示虚构的历史通知。后续接入飞书应用后，这里才展示实际发送与卡片状态更新记录。" : "There are no delivery logs or fabricated cards. Actual notifications will appear here after Feishu integration."}</div>
           <div class="feishu-actions">
-            <button class="btn btn-sm" onclick="openPageFromBatch('room')">${t("feishuBtnReport")}</button>
-            <button class="btn btn-green btn-sm" onclick="showToast('${t("toastMerge")}')">${t("feishuBtnMerge")}</button>
+            <button class="btn btn-sm" disabled style="opacity:0.55;cursor:not-allowed;" title="${notConnected}">${state.lang === "zh" ? "暂未接入" : "Not connected"}</button>
           </div>
         </div>
       </div>
@@ -2490,24 +2706,27 @@ function renderFeishuView() {
     <div class="card">
       <div class="table-card-head">
         <strong style="font-size:13px;">${t("feishuLogTitle")}</strong>
-        <button class="btn btn-sm" onclick="openPushModal()">${t("pushFeishu")}</button>
+        <span class="status-tag amber">${state.lang === "zh" ? "未接入" : "Not connected"}</span>
       </div>
       <table class="data-table">
         <thead>
           <tr><th>${t("feishuColTime")}</th><th>${t("feishuColTarget")}</th><th>${t("feishuColPage")}</th><th>${t("feishuColState")}</th></tr>
         </thead>
         <tbody>
-          ${FEISHU_LOGS.map(l => {
-            const p = getPage(l.pageId);
-            return `
-              <tr onclick="openPageFromBatch('${l.pageId}')">
-                <td style="font-family:var(--mono);font-size:12px;color:var(--text-muted);">${l.time}</td>
-                <td>${txt(l.target)}</td>
-                <td style="font-weight:500;">${txt(p.name)}</td>
-                <td><span class="status-tag ${l.state === 'green' ? 'green' : 'red'}"><span class="dot"></span>${l.state === 'green' ? t("filterPassed") : t("filterBlocked")}</span></td>
-              </tr>
-            `;
-          }).join('')}
+          ${FEISHU_LOGS.length === 0
+            ? `<tr><td colspan="4" style="padding:32px;text-align:center;color:var(--text-muted);">${state.lang === "zh" ? "暂无实际推送记录" : "No actual delivery records"}</td></tr>`
+            : FEISHU_LOGS.map(l => {
+                const p = getPage(l.pageId);
+                return `
+                  <tr onclick="openPageFromBatch('${l.pageId}')">
+                    <td style="font-family:var(--mono);font-size:12px;color:var(--text-muted);">${l.time}</td>
+                    <td>${txt(l.target)}</td>
+                    <td style="font-weight:500;">${txt(p.name)}</td>
+                    <td><span class="status-tag ${l.state === 'green' ? 'green' : 'red'}"><span class="dot"></span>${l.state === 'green' ? t("filterPassed") : t("filterBlocked")}</span></td>
+                  </tr>
+                `;
+              }).join('')
+          }
         </tbody>
       </table>
     </div>
@@ -2521,9 +2740,7 @@ function renderSkillsView() {
 
   if (state.skillTab === "rules") {
     tabRight = `<span style="font-size:12px;color:var(--text-muted);padding-bottom:6px;">${t("capLeftSub")}</span>`;
-    const dims = (state.lang === "zh"
-      ? ["组件组合与排布", "界面缺陷与异常态", "固定业务场景", "交互反馈与无障碍"]
-      : ["Composition & Layout", "UI Defects & Exception States", "Fixed Business Scenes", "Interaction & Accessibility"]);
+    const dims = pilotRuleDims();
     tabBody = `
       <div class="oss-grid">
         ${dims.map(dim => {
@@ -2943,7 +3160,7 @@ function confirmPush() {
 
 // ===================== HANDLERS =====================
 function setNav(n) { state.nav = n; render(); }
-function setViewMode(m) { state.viewMode = m; render(); }
+function setViewMode(m) { state.viewMode = m; if (m === "canvas" && state.selectedFindingId) syncFindingViewport(state.selectedFindingId); render(); }
 function selectPage(id) { state.pageId = id; state.filterCat = "all"; const p = getPage(id); const findings = pageFindings(p); state.selectedFindingId = findings[0] ? findings[0].id : null; render(); }
 function openPageFromBatch(id) { state.pageId = id; state.nav = "audit"; state.viewMode = "report"; state.filterCat = "all"; const p = getPage(id); const findings = pageFindings(p); state.selectedFindingId = findings[0] ? findings[0].id : null; render(); }
 function setFilterCat(c) { state.filterCat = c; render(); }
@@ -2951,8 +3168,8 @@ function dismissTip() { state.showTip = false; render(); }
 function toggleLang() { state.lang = state.lang === "zh" ? "en" : "zh"; document.documentElement.lang = state.lang === "zh" ? "zh-CN" : "en"; render(); }
 function setVp(v) { state.vp = v; render(); }
 function setPageLocale(l) { state.pageLocale = l; render(); }
-function selectFinding(id) { state.selectedFindingId = id; render(); }
-function locateInCanvas(id) { state.selectedFindingId = id; state.viewMode = "canvas"; render(); }
+function selectFinding(id) { state.selectedFindingId = id; if (state.viewMode === "canvas") syncFindingViewport(id); render(); }
+function locateInCanvas(id) { state.selectedFindingId = id; state.viewMode = "canvas"; syncFindingViewport(id); render(); }
 function simulateFix(id) { const f = pageFindings(getPage()).find(x => x && x.id === id); if (f) f.status = "fixed"; render(); showToast(t("toastFixed")); }
 function undoFinding(id) { const f = pageFindings(getPage()).find(x => x && x.id === id); if (f) f.status = "open"; render(); showToast(t("toastUndone")); }
 function resetAllDemo() { PAGES.forEach(p => pageFindings(p).forEach(f => { if (f) f.status = "open"; })); render(); showToast(t("toastReset")); }
@@ -3028,6 +3245,7 @@ function stepFinding(delta) {
   const idx = list.findIndex(x => x.id === state.selectedFindingId);
   const next = Math.max(0, Math.min(list.length - 1, (idx < 0 ? 0 : idx) + delta));
   state.selectedFindingId = list[next].id;
+  if (state.viewMode === "canvas") syncFindingViewport(state.selectedFindingId);
   render();
 }
 function openEnvDrawerAndScroll() {
