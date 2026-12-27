@@ -1,0 +1,26 @@
+index.html
+  s_1a327aea1e3dad::t_5eb3b412ad87ff 1959-2048,2065
+  s_1a327aea1e3dad::t_cd6ba5a5460883 1874
+  s_1a327aea1e3dad::t_4f4f7ea110e355 6
+  s_1a327aea1e3dad::t_3099926d72d2ea 1651-1652
+  s_1a327aea1e3dad::t_6155285b332d9e 423-424
+  s_1a327aea1e3dad::t_a04f6e603eabb3 3269-3307
+report-data.js
+  s_1a327aea1e3dad::t_ab6b0df2962282 1751-1752
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "f6e37b9cd6cc2e364412f2b701224312cadd69eb",
+  "prompts": {},
+  "sessions": {
+    "s_1a327aea1e3dad": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_i66dz0api9vb",
+        "model": "gemini-4-hydrogen"
+      },
+      "human_author": "Sunii <sonjeawon@lpt037736.cn1.global.ctrip.com>"
+    }
+  }
+}
