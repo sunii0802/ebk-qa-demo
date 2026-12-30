@@ -24,11 +24,37 @@
 
 | 字段 | 说明 |
 | --- | --- |
-| `PAGES` | 页面质检结果列表。每项含页面信息，以及 `findings`、`runEnv`、`unverified`、`envLimits` 等 |
+| `PAGES` | 页面质检结果列表。每项含页面信息，以及 `findings`、`runEnv`、`unverified`、`envLimits`、可选 `meta` 等 |
 | `FEISHU_LOGS` | 飞书通知推送记录 |
 | `REPO_SUB_SKILLS` | 本报告使用的 Skill 清单 |
 | `PILOT_RULES` | 一期质检规则元数据 |
 | `SCENE_SCOPES` | 页面启用范围 |
+| `RULES_VERSION` | 规则版本号。缺失时页面不回退到旧版本号 |
+| `meta` | 可选报告元数据。若含 `run_type`（`local` / `final`），运行环境区会温和展示 |
+
+## 发现分类
+
+报告壳只展示两档：
+
+- `Must to do`：`findings[].cat === "blocker"`
+- `Nice to do`：`findings[].cat === "suggest"` 或 `"comfort"`
+
+历史数据里的 `cat === "legacy"` 会自动归入 `Nice to do`，统计和筛选都不会丢数据。
+
+## 规则维度展示
+
+`PILOT_RULES[].dim` 仍可沿用旧名称。页面展示时会映射为：
+
+- `组件组合与排布` → `组件及规范`
+- `界面缺陷与异常态` → `界面异常`
+- `固定业务场景` → `场景规范`
+- `交互反馈与无障碍` → `无障碍`
+
+若数据已是新名称，则直接展示新名称。
+
+## 运行类型
+
+若存在 `PAGES[].runEnv.runType` 或 `meta.run_type`（页面级或报告级），运行环境标签区会展示 `local` / `final`。字段缺失时静默忽略，不影响旧数据。
 
 任务说明里的 `RULE_PACKS`、`OSS_SKILLS`、`EXT_CAPABILITIES` 与当前 Demo 变量名不一致，以本仓库实际字段为准：`PILOT_RULES` 对应规则包，`SCENE_SCOPES` 对应启用范围。当前报告没有单独的 `OSS_SKILLS` 字段。
 
