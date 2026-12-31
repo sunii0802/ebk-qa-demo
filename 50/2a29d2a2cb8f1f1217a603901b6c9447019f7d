@@ -1,0 +1,29 @@
+index.html
+  s_2c0f38a96c4489::t_ac063c4cf1d7ca 589
+  s_2c0f38a96c4489::t_ff15afed6d1b7d 2345-2351,2357-2358,2369-2371,2383,2397-2400
+  s_2c0f38a96c4489::t_ae97bcf0ee5c9a 2376
+  s_2c0f38a96c4489::t_5cb9043ce0b506 2482-2489,2503-2504
+  s_2c0f38a96c4489::t_b730917a889e11 1768
+  s_2c0f38a96c4489::t_9a6be2a2325dcb 239
+  s_2c0f38a96c4489::t_0fe63cd7f4be16 2365-2366,2368
+  s_2c0f38a96c4489::t_915415401ef1cb 585
+  s_2c0f38a96c4489::t_670eb95c00bff3 1666
+  s_2c0f38a96c4489::t_46741e1b72d909 2353,2355-2356,2359-2363
+  s_2c0f38a96c4489::t_80616b9fad6d5d 2372-2375,2377-2382,2384-2395
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "502a29d2a2cb8f1f1217a603901b6c9447019f7d",
+  "prompts": {},
+  "sessions": {
+    "s_2c0f38a96c4489": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "6839dc41-544a-4860-9279-bf936f003210",
+        "model": "default"
+      },
+      "human_author": "Sunii <sonjeawon@lpt037736.cn1.global.ctrip.com>"
+    }
+  }
+}
